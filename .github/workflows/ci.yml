@@ -2,13 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # beta too: its runs leave the compilation cache the release build and later PRs start from.
+    branches: [main, beta]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a PR replaces its run; a branch run finishes and saves its cache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # What a pull request touches, so the macOS jobs run only when they can find something.
@@ -25,6 +27,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
+          # A release PR (dispatched by release-please.yml) changes only VERSION and changelogs, and
+          # the commits it releases passed CI already.
+          if [ -z "$PR" ] && [[ "$GITHUB_REF_NAME" == release-please--* ]]; then
+            echo "app=false" >> "$GITHUB_OUTPUT"; echo "sdk=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           if [ -z "$PR" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "sdk=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -42,12 +49,42 @@ jobs:
           echo "app=$app" >> "$GITHUB_OUTPUT"; echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
           echo "app: $app, sdk: $sdk"
 
-  build-test:
-    name: Build and test
+  # Tests and the release build run side by side. Both keep Xcode's compilation cache (and the
+  # resolved Swift packages) between runs: a run restores the newest cache of its branch, or of
+  # beta/main, so unchanged sources are not compiled again.
+  test:
+    name: Test
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build.noindex/CompilationCache.noindex
+            build.noindex/SourcePackages
+          key: xcode-debug-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xcode-debug-${{ runner.os }}-
+
+      - name: Test
+        run: scripts/build-local.sh test
+
+  release-build:
+    name: Release build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -57,11 +94,13 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - name: Xcode version
-        run: xcodebuild -version
-
-      - name: Test
-        run: scripts/build-local.sh test
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build.noindex/release-derived/CompilationCache.noindex
+            build.noindex/release-derived/SourcePackages
+          key: xcode-release-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xcode-release-${{ runner.os }}-
 
       - name: Release build (ad-hoc)
         run: |
@@ -79,6 +118,19 @@ jobs:
 
       - name: Check the cask template
         run: ruby -c packaging/hop.rb.template
+
+  # The check main's ruleset requires: passes when both jobs passed or were skipped.
+  build-test:
+    name: Build and test
+    needs: [test, release-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ needs.test.result }} ${{ needs.release-build.result }}
+        run: |
+          echo "test, release build: $RESULTS"
+          for r in $RESULTS; do case "$r" in success|skipped) ;; *) exit 1 ;; esac; done
 
   plugin-sdks:
     name: Plugin SDKs and examples
