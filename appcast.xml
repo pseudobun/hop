@@ -6,6 +6,18 @@
     <description>hop releases</description>
     <language>en</language>
     <item>
+      <title>hop 0.1.0-beta.31</title>
+      <pubDate>Mon, 30 Nov 2026 10:58:49 +0000</pubDate>
+      <sparkle:version>188</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.31</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Features</h3>
+<ul>
+<li><b>wireguard:</b> offer the helper and show tunnels whose state only root can read (<a href="https://github.com/pseudobun/hop/issues/92">#92</a>) (<a href="https://github.com/pseudobun/hop/commit/e3e7378f77a6e77a08c26ef1d359f770c7e217b8">e3e7378</a>)</li>
+</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.31">Release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.31/hop-0.1.0-beta.31-macos.zip" type="application/octet-stream" sparkle:edSignature="oFqbgWeIQjM3KLZUeTgu8cWZGzPSkE+UhsjGMPqrEEEKmKWFbgezKWJUu5LdnXhJE2I9KGpRaM+ZfTKGupivBg==" length="5319178"/>
+    </item>
+    <item>
       <title>hop 0.1.0-beta.30</title>
       <pubDate>Mon, 30 Nov 2026 10:27:54 +0000</pubDate>
       <sparkle:version>186</sparkle:version>
@@ -237,18 +249,6 @@
 <li><b>updates:</b> add Update hop and Update Channel commands to the launcher (<a href="https://github.com/pseudobun/hop/issues/30">#30</a>) (<a href="https://github.com/pseudobun/hop/commit/1c36a002e9dc3546f1d613e3fa50033fa38f2abe">1c36a00</a>)</li>
 </ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.11">Release on GitHub</a></p>]]></description>
       <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.11/hop-0.1.0-beta.11-macos.zip" type="application/octet-stream" sparkle:edSignature="EvEzbbDByPxfPLNQUu65lk3npNxi8vn9yM4ssizQQbJWdDUKPBvh3M7jFryqNVJr7IwkOxjorUuSk24bUN2yBg==" length="5180393"/>
-    </item>
-    <item>
-      <title>hop 0.1.0-beta.10</title>
-      <pubDate>Thu, 12 Nov 2026 10:36:10 +0000</pubDate>
-      <sparkle:version>141</sparkle:version>
-      <sparkle:shortVersionString>0.1.0-beta.10</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Bug Fixes</h3>
-<ul>
-<li><b>cask:</b> use the current depends_on macos syntax (<a href="https://github.com/pseudobun/hop/issues/28">#28</a>) (<a href="https://github.com/pseudobun/hop/commit/cd2bde2cfaf89084b809a566bcbb79f851e27f4b">cd2bde2</a>)</li>
-</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.10">Release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.10/hop-0.1.0-beta.10-macos.zip" type="application/octet-stream" sparkle:edSignature="sDCc5ZLuSDYyexpJ09op2/Btzq1UZkTQUF+Jw7fbEb474Mwc7Z4jZhupSO8thnUXmaS7l2NRlAyxdR6TRHVbCg==" length="5164648"/>
     </item>
   </channel>
 </rss>
