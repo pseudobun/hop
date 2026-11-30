@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.0-beta.30](https://github.com/pseudobun/hop/compare/v0.1.0-beta.29...v0.1.0-beta.30) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **wireguard:** switch tunnels to wg-quick so several run at once ([#90](https://github.com/pseudobun/hop/issues/90))
+
+### Features
+
+* **wireguard:** switch tunnels to wg-quick so several run at once ([#90](https://github.com/pseudobun/hop/issues/90)) ([bec1990](https://github.com/pseudobun/hop/commit/bec1990a3cf49725fd6cc15ed67dd17578a09739))
+
 ## [0.1.0-beta.29](https://github.com/pseudobun/hop/compare/v0.1.0-beta.28...v0.1.0-beta.29) (2026-11-27)
 
 
