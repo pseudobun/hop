@@ -61,6 +61,15 @@ jobs:
             echo "ZIP=build.noindex/release/hop-$VERSION-macos.zip"
           } >> "$GITHUB_ENV"
 
+      # Usually a hit: CI on beta/main built the same sources (VERSION does not reach the compiler).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build.noindex/release-derived/CompilationCache.noindex
+            build.noindex/release-derived/SourcePackages
+          key: xcode-release-${{ runner.os }}-${{ github.sha }}
+          restore-keys: xcode-release-${{ runner.os }}-
+
       # No tests here: the release PR only changes VERSION and the changelog, and the commits it
       # releases passed CI as pull requests (and on main). Run `just test` before a hand-run rebuild.
 

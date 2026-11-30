@@ -16,6 +16,10 @@ args=(
   CODE_SIGN_IDENTITY=-
   CODE_SIGN_STYLE=Manual
   DEVELOPMENT_TEAM=
+  # Content-keyed cache in build.noindex/CompilationCache.noindex (CI keeps it between runs);
+  # no index store, which only Xcode's editor reads.
+  COMPILATION_CACHE_ENABLE_CACHING=YES
+  COMPILER_INDEX_STORE_ENABLE=NO
 )
 
 if [ "$action" = "test" ]; then
