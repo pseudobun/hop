@@ -459,6 +459,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .showPage(let id): settingsWindow.show(page: id)
         case .installPlugin(let link): installPlugin(link)
         case .removePlugin(let id): removePlugin(id)
+        case .command(let id):
+            guard let action = Registry.commands(services).first(where: { $0.id == id })?.actions.first else { return }
+            Task {
+                await action.perform().showHUD()
+                settingsWindow.configDidChange()
+            }
         }
     }
 

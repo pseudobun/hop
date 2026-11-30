@@ -56,7 +56,7 @@ nonisolated extension WireGuard {
 
 /// Tunnels as pills under the search field: status at a glance, click to toggle, or
 /// `wireguard.keys.focus` to select one with ←→ and toggle it with ↵.
-/// Polls `scutil --nc list` only while the launcher is open.
+/// Reads tunnel state only while the launcher is open.
 final class WireGuardBar: NSView, LauncherStrip {
     var onContentChange: (() -> Void)?
     /// Opens the full tunnel list (the "+N" pill).
@@ -183,8 +183,12 @@ final class WireGuardBar: NSView, LauncherStrip {
             selected = selected == nil ? firstSelection : nil
             return true
         }
+        if let spec = HotkeySpec.parse(keys.connectAll), spec.matches(event) {
+            setAll(true)
+            return true
+        }
         if let spec = HotkeySpec.parse(keys.disconnectAll), spec.matches(event) {
-            disconnectAll()
+            setAll(false)
             return true
         }
         if !keys.direct.isEmpty {
@@ -233,8 +237,24 @@ final class WireGuardBar: NSView, LauncherStrip {
     func debugFocus() { selected = firstSelection }
     #endif
 
-    private func disconnectAll() {
-        for t in tunnels where t.isConnected && !tracking.contains(t.serviceID) { toggle(t) }
+    /// Every tunnel up (or down), one after another: wg-quick runs edit routes and DNS.
+    private func setAll(_ on: Bool) {
+        let targets = tunnels.filter { $0.isConnected != on && !$0.isTransitioning && !tracking.contains($0.serviceID) }
+        guard !targets.isEmpty else {
+            HUD.shared.warn(on ? "All tunnels are already connected" : "No tunnel was connected")
+            return
+        }
+        for t in targets {
+            tracking.insert(t.serviceID)
+            setStatus(on ? "Connecting" : "Disconnecting", of: t)
+        }
+        Task {
+            let r = await WireGuard.setAll(on, in: targets)
+            for t in targets { tracking.remove(t.serviceID) }
+            merge(await WireGuard.list())
+            let text = WireGuard.summary(on, r, total: targets.count)
+            if r.failed.isEmpty { HUD.shared.show(text) } else { HUD.shared.fail(text) }
+        }
     }
 
     // MARK: - State
@@ -281,8 +301,8 @@ final class WireGuardBar: NSView, LauncherStrip {
                     setStatus(stopped.contains(o) ? "Disconnected" : "Connected", of: o)
                 }
             }
-            guard await WireGuard.setConnected(t, on) else {
-                HUD.shared.fail("scutil could not \(on ? "start" : "stop") \(t.name)")
+            if let message = await WireGuard.setConnected(t, on).message {
+                if message == "cancelled" { HUD.shared.warn("Cancelled") } else { HUD.shared.fail("\(t.name): \(message)") }
                 setStatus(on ? "Disconnected" : "Connected", of: t)
                 return
             }
