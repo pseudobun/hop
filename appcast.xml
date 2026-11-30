@@ -6,6 +6,22 @@
     <description>hop releases</description>
     <language>en</language>
     <item>
+      <title>hop 0.1.0-beta.30</title>
+      <pubDate>Mon, 30 Nov 2026 10:27:54 +0000</pubDate>
+      <sparkle:version>186</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.30</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>⚠ BREAKING CHANGES</h3>
+<ul>
+<li><b>wireguard:</b> switch tunnels to wg-quick so several run at once (<a href="https://github.com/pseudobun/hop/issues/90">#90</a>)</li>
+</ul>
+<h3>Features</h3>
+<ul>
+<li><b>wireguard:</b> switch tunnels to wg-quick so several run at once (<a href="https://github.com/pseudobun/hop/issues/90">#90</a>) (<a href="https://github.com/pseudobun/hop/commit/bec1990a3cf49725fd6cc15ed67dd17578a09739">bec1990</a>)</li>
+</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.30">Release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.30/hop-0.1.0-beta.30-macos.zip" type="application/octet-stream" sparkle:edSignature="6c0KAMNVBK7QsnkjXQ7Wkh2t1GdiZIkMRqVtO30UHhBazNipZq02KjCbRoP9sOScJ0HvpIdwrTVI422I16NaBg==" length="5317234"/>
+    </item>
+    <item>
       <title>hop 0.1.0-beta.29</title>
       <pubDate>Fri, 27 Nov 2026 10:41:48 +0000</pubDate>
       <sparkle:version>184</sparkle:version>
@@ -233,18 +249,6 @@
 <li><b>cask:</b> use the current depends_on macos syntax (<a href="https://github.com/pseudobun/hop/issues/28">#28</a>) (<a href="https://github.com/pseudobun/hop/commit/cd2bde2cfaf89084b809a566bcbb79f851e27f4b">cd2bde2</a>)</li>
 </ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.10">Release on GitHub</a></p>]]></description>
       <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.10/hop-0.1.0-beta.10-macos.zip" type="application/octet-stream" sparkle:edSignature="sDCc5ZLuSDYyexpJ09op2/Btzq1UZkTQUF+Jw7fbEb474Mwc7Z4jZhupSO8thnUXmaS7l2NRlAyxdR6TRHVbCg==" length="5164648"/>
-    </item>
-    <item>
-      <title>hop 0.1.0-beta.9</title>
-      <pubDate>Thu, 12 Nov 2026 10:15:32 +0000</pubDate>
-      <sparkle:version>139</sparkle:version>
-      <sparkle:shortVersionString>0.1.0-beta.9</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Features</h3>
-<ul>
-<li>split hop into core and plugins, with installable plugins and SDKs (<a href="https://github.com/pseudobun/hop/issues/25">#25</a>) (<a href="https://github.com/pseudobun/hop/commit/d29d658fd5f095b0721ecdcdfc3e9def4595d385">d29d658</a>)</li>
-</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.9">Release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.9/hop-0.1.0-beta.9-macos.zip" type="application/octet-stream" sparkle:edSignature="+JTJ+dwQcHe4m7njU0BYByhC9Z9jPP+5x2ZItL60eBF8mFk3zs0CHAJxoYNG/1k+JJEiBzBJWHuNHX2ARFr3DQ==" length="5164657"/>
     </item>
   </channel>
 </rss>
