@@ -49,6 +49,11 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
     private var strip: LauncherStrip?
     private var stripHolder = NSView()
     private var stripHeight: NSLayoutConstraint!
+    /// The mode's detail pane right of the list (Calendar), hidden when it has none.
+    private var previewHolder = NSView()
+    private var scrollFullWidth: NSLayoutConstraint!
+    private var scrollBesidePreview: NSLayoutConstraint!
+    private static let previewWidth: CGFloat = 340
 
     init(root: Mode) {
         self.root = root
@@ -95,6 +100,7 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
         emptyLabel = NSTextField(labelWithString: "No results")
         actionPanel = ActionPanelView()
         stripHolder = NSView()
+        previewHolder = NSView()
         buildViews()
         if let s = strip { strip = nil; setStrip(s) }
         rows = []
@@ -147,7 +153,7 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
         modes.append(mode)
         enterCurrentMode(query: "")
         mode.didEnter(self)
-        refresh()
+        refresh(selecting: mode.initialSelectionID)
     }
 
     func pop() {
@@ -376,8 +382,32 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
         if let next = firstItemRow(from: start, step: step) { select(next, animated: true) }
     }
 
+    private func updatePreview() {
+        let view = gridColumns == nil ? current.preview(for: selectedItem) : nil
+        if previewHolder.subviews.first !== view {
+            previewHolder.subviews.forEach { $0.removeFromSuperview() }
+            if let view {
+                view.translatesAutoresizingMaskIntoConstraints = false
+                previewHolder.addSubview(view)
+                NSLayoutConstraint.activate([
+                    view.leadingAnchor.constraint(equalTo: previewHolder.leadingAnchor),
+                    view.trailingAnchor.constraint(equalTo: previewHolder.trailingAnchor),
+                    view.topAnchor.constraint(equalTo: previewHolder.topAnchor),
+                    view.bottomAnchor.constraint(equalTo: previewHolder.bottomAnchor),
+                ])
+            }
+        }
+        let shown = view != nil
+        guard previewHolder.isHidden == shown else { return }
+        previewHolder.isHidden = !shown
+        // Deactivate first: both active at once over-constrain the scroll view.
+        (shown ? scrollFullWidth : scrollBesidePreview).isActive = false
+        (shown ? scrollBesidePreview : scrollFullWidth).isActive = true
+    }
+
     private func updateFooter() {
         current.selectionDidChange(selectedItem)
+        updatePreview()
         if current === root, let strip, strip.isFocused {
             footerTitle.attributedStringValue = strip.focusedActionTitle.map { Keycap.label($0, keys: "↵") } ?? NSAttributedString()
             footerActions.attributedStringValue = Keycap.label("Back", keys: "esc")
@@ -695,11 +725,15 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
             if let a = item.actions.first { self?.perform(a, of: item, index: 0) }
         }
         stripHolder.isHidden = true
-        for v in [header, stripHolder, topDivider, scroll, grid, emptyLabel, bottomDivider, footer, actionPanel] as [NSView] {
+        previewHolder.isHidden = true
+        for v in [header, stripHolder, topDivider, scroll, grid, previewHolder, emptyLabel, bottomDivider, footer, actionPanel] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
         actionPanelHeight = actionPanel.heightAnchor.constraint(equalToConstant: 100)
+        scrollFullWidth = scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor)
+        scrollBesidePreview = scroll.trailingAnchor.constraint(equalTo: previewHolder.leadingAnchor)
+        scrollFullWidth.isActive = true
         stripHeight = stripHolder.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             header.topAnchor.constraint(equalTo: content.topAnchor),
@@ -716,8 +750,11 @@ final class LauncherController: NSObject, LauncherContext, NSTableViewDataSource
             topDivider.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             scroll.topAnchor.constraint(equalTo: topDivider.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bottomDivider.topAnchor),
+            previewHolder.topAnchor.constraint(equalTo: topDivider.bottomAnchor),
+            previewHolder.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            previewHolder.bottomAnchor.constraint(equalTo: bottomDivider.topAnchor),
+            previewHolder.widthAnchor.constraint(equalToConstant: Self.previewWidth),
             grid.topAnchor.constraint(equalTo: topDivider.bottomAnchor),
             grid.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             grid.trailingAnchor.constraint(equalTo: content.trailingAnchor),

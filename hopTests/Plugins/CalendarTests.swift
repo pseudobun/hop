@@ -19,6 +19,30 @@ struct CalendarTests {
         #expect(CalendarEvents.joinURL(in: ["https://notzoom.us/j/1"]) == nil)
     }
 
+    @Test func callServicesFromLinks() {
+        #expect(CallService(url: URL(string: "https://meet.google.com/abc")!) == .meet)
+        #expect(CallService(url: URL(string: "https://us02web.zoom.us/j/1")!) == .zoom)
+        #expect(CallService(url: URL(string: "https://teams.microsoft.com/l/meetup-join/x")!) == .teams)
+        #expect(CallService(url: URL(string: "https://example.com")!) == nil)
+    }
+
+    @Test func placeLeavesOutCallLinks() {
+        let make = { (location: String) in
+            CalendarEvent(id: "a", title: "a", start: now, end: now, isAllDay: false, isBirthday: false, calendar: "", color: [],
+                          location: location, joinURL: nil)
+        }
+        #expect(make("https://zoom.us/j/123").place == "")
+        #expect(make("Kavarna Rog; https://meet.google.com/x").place == "Kavarna Rog")
+        #expect(make("Trubarjeva 5, Ljubljana").place == "Trubarjeva 5, Ljubljana")
+        #expect(CallService.namesCall("Microsoft Teams Meeting"))
+        #expect(!CallService.namesCall("Trubarjeva 5"))
+    }
+
+    @Test func readableNotesDropsHTMLAndRules() {
+        let notes = "<p>Agenda:<br>1. Budget &amp; plan</p>\n\n\n________________\nJoin: link"
+        #expect(CalendarEvents.readableNotes(notes) == "Agenda:\n1. Budget & plan\n\nJoin: link")
+    }
+
     @Test func soonKeepsRunningAndUpcomingTimedEvents() {
         let events = [event("past", in: -60), event("running", in: -10), event("soon", in: 20), event("later", in: 120),
                       event("allday", in: 5, allDay: true), event("Ana", in: 5, birthday: true)]
