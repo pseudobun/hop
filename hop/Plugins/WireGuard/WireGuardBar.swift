@@ -249,7 +249,14 @@ final class WireGuardBar: NSView, LauncherStrip {
             setStatus(on ? "Connecting" : "Disconnecting", of: t)
         }
         Task {
-            let r = await WireGuard.setAll(on, in: targets)
+            // Each pill settles as its tunnel finishes, not when the last one does.
+            let r = await WireGuard.setAll(on, in: targets) { [weak self] name, outcome in
+                await MainActor.run {
+                    guard let self, let t = targets.first(where: { $0.name == name }) else { return }
+                    self.tracking.remove(t.serviceID)
+                    self.setStatus(outcome == .ok ? (on ? "Connected" : "Disconnected") : (on ? "Disconnected" : "Connected"), of: t)
+                }
+            }
             for t in targets { tracking.remove(t.serviceID) }
             merge(await WireGuard.list())
             let text = WireGuard.summary(on, r, total: targets.count)
