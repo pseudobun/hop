@@ -45,7 +45,9 @@ nonisolated enum WireGuardPrivilege {
     /// `wg-quick up|down` for each name in order; a failure does not stop the rest.
     /// The helper first; without it (or when sudo wants a password) the remaining names
     /// go through a single administrator prompt.
-    static func run(_ action: String, _ names: [String]) async -> [String: Outcome] {
+    /// `onEach` hears each name as it finishes (helper), or all at once after the prompt.
+    static func run(_ action: String, _ names: [String],
+                    onEach: @Sendable (String, Outcome) async -> Void = { _, _ in }) async -> [String: Outcome] {
         precondition(action == "up" || action == "down")
         var results: [String: Outcome] = [:]
         var rest = names.filter { name in
@@ -57,12 +59,19 @@ nonisolated enum WireGuardPrivilege {
                 guard let r = try? await ProcessRunner.run("/usr/bin/sudo", ["-n", control, action, name], timeout: .seconds(30))
                 else { break }
                 if !r.ok && needsPassword(r.err) { break }
-                results[name] = r.ok ? .ok : .failed(lastLine(r.err, r.out) ?? "wg-quick \(action) failed")
+                let outcome: Outcome = r.ok ? .ok : .failed(lastLine(r.err, r.out) ?? "wg-quick \(action) failed")
+                results[name] = outcome
                 rest.removeFirst()
+                await onEach(name, outcome)
             }
         }
         guard !rest.isEmpty else { return results }
-        for (name, outcome) in await prompted(action, rest) { results[name] = outcome }
+        let prompted = await prompted(action, rest)
+        for name in rest {
+            let outcome = prompted[name] ?? .failed("not run")
+            results[name] = outcome
+            await onEach(name, outcome)
+        }
         return results
     }
 

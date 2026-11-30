@@ -209,12 +209,13 @@ nonisolated enum WireGuard {
 
     /// Brings every tunnel that is down up (`on`), or every one that is up down, one after
     /// another; failures do not stop the rest. Names that failed come back with their reason.
-    static func setAll(_ on: Bool, in tunnels: [WireGuardTunnel]? = nil) async -> (changed: [String], failed: [(String, String)]) {
+    static func setAll(_ on: Bool, in tunnels: [WireGuardTunnel]? = nil,
+                       onEach: @Sendable (String, WireGuardPrivilege.Outcome) async -> Void = { _, _ in }) async -> (changed: [String], failed: [(String, String)]) {
         var all = tunnels ?? []
         if tunnels == nil { all = await list() }
         let names = all.filter { $0.isConnected != on }.map(\.name)
         guard !names.isEmpty else { return ([], []) }
-        let results = await WireGuardPrivilege.run(on ? "up" : "down", names)
+        let results = await WireGuardPrivilege.run(on ? "up" : "down", names, onEach: onEach)
         let changed = names.filter { results[$0] == .ok }
         let failed = names.compactMap { n in results[n].flatMap { $0.message.map { (n, $0) } } }
         return (changed, failed)
