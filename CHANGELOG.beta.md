@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-beta.33](https://github.com/pseudobun/hop/compare/v0.1.0-beta.32...v0.1.0-beta.33) (2026-11-30)
+
+
+### Bug Fixes
+
+* **wireguard:** check only hop's sudoers rule after installing the helper ([#94](https://github.com/pseudobun/hop/issues/94)) ([5c542e4](https://github.com/pseudobun/hop/commit/5c542e491bd6db98a27c963870d4c2ef1752e0b3))
+* **wireguard:** settle each pill as its tunnel finishes in connect all ([#97](https://github.com/pseudobun/hop/issues/97)) ([a46588d](https://github.com/pseudobun/hop/commit/a46588dfb481723f7421df84b042bfd26f328d3d))
+
 ## [0.1.0-beta.32](https://github.com/pseudobun/hop/compare/v0.1.0-beta.31...v0.1.0-beta.32) (2026-11-30)
 
 
