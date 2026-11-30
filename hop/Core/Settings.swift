@@ -362,8 +362,9 @@ final class AppSettings {
         enabled: true,
         // Flag from a tunnel name prefix: "si-home" → 🇸🇮
         showFlags: true,
-        // Activating a tunnel deactivates the others first (one tunnel at a time)
-        exclusive: true,
+        // Tunnels are wg-quick configs in /etc/wireguard; several can be up at once.
+        // true: activating a tunnel deactivates the others first (one tunnel at a time)
+        exclusive: false,
         // Tunnels as pills under the search field, click one to toggle it
         bar: true,
         // Which tunnels the bar shows, in order; [] shows all, e.g. ["si-home", "Office"]
@@ -372,6 +373,7 @@ final class AppSettings {
         keys: {
           // Select in the bar: ←→ (Tab) move, ↵ or Space toggles, Esc goes back
           focus: "cmd+j",
+          connectAll: "cmd+shift+k",
           disconnectAll: "cmd+shift+j",
           // Modifiers for 1…9 to toggle a tunnel at once, e.g. "alt+cmd"
           direct: "",

@@ -149,7 +149,7 @@ Install paw with `brew install --cask pseudobun/tap/paw`; hop finds its CLI on i
 - Kill Process: search running processes, quit, force kill or kill as administrator
 - Caps Lock as Hyper key (⌃⌥⌘⇧), optional tap-for-Escape
 - Five gentle Caps Lock LED blinks on launch/restart (where macOS supports the LED override), without changing Caps Lock's typing state
-- WireGuard: tunnels as pills under the search field with live status (green on, amber activating). Click one to toggle it, or ⌘J to select: ←→ / Tab move, ↵ or Space toggles, Esc back; ⇧⌘J disconnects all; "+N" opens the full list. All keys are in `wireguard.keys` (`direct: "alt+cmd"` adds ⌥⌘1…9), `wireguard.barTunnels` picks and orders the pills, `wireguard.bar: false` hides the bar. Activating one deactivates the others first (`wireguard.exclusive: false` allows several at once). Also connect, disconnect, disconnect all as commands (WireGuard.app tunnels)
+- WireGuard: `wg-quick` tunnels (`/etc/wireguard/<name>.conf`, needs `brew install wireguard-tools wireguard-go bash`) as pills under the search field with live status (green on, amber activating). Several can be up at once (`wireguard.exclusive: true` keeps one at a time). Click one to toggle it, or ⌘J to select: ←→ / Tab move, ↵ or Space toggles, Esc back; ⇧⌘K connects all, ⇧⌘J disconnects all; "+N" opens the full list. All keys are in `wireguard.keys` (`direct: "alt+cmd"` adds ⌥⌘1…9), `wireguard.barTunnels` picks and orders the pills, `wireguard.bar: false` hides the bar. Also connect all, disconnect all and the full list as commands. Toggling asks for an administrator password unless the helper is installed (`hop wg helper install`, see [SECURITY.md](SECURITY.md)). Coming from WireGuard.app: Export Tunnels to Zip, `sudo install -m 600 -o root -g wheel *.conf /etc/wireguard/`, then remove them from WireGuard.app. Tunnels that both route `0.0.0.0/0` fight over the default route, and the last tunnel's `DNS =` wins
 - ExpressVPN: "ExpressVPN" shows the connection and every region with flags (`expressvpn.favorites` on top); ↵ connects, ⌘K selects without connecting. "Connect ExpressVPN" / "Disconnect ExpressVPN" as commands, `hop vpn status | regions | connect [region] | disconnect | select <region>` from scripts. Uses `expressvpnctl`, which needs the ExpressVPN app running (or `expressvpnctl background enable`); hidden when ExpressVPN is not installed
 - Notes on ⌥. : a keyboard-first floating window over a folder of Markdown files (an Obsidian vault works as is). Search titles and text, live Markdown styling, ⌘E preview with tables, tasks, `[[links]]`, back / forward, pinned notes on top, move to Trash, new notes saved straight into the vault
 - Clipboard History on ⇧⌥C, centred like the launcher: text, images, links, colours and files you copied, list on the left and a preview on the right (rendered Markdown, code, colour swatch with HEX / RGB / HSL, images), source app and stats. ↵ pastes into the app you were in, ⌘↵ copies, ⇧⌘P pins, ⌃X deletes, ⌘K for the rest, ⌘P filters by type
@@ -304,7 +304,8 @@ hop uninstall Slack            # dry run, prints what would be removed (exit 3)
 hop uninstall Slack --yes
 hop downloads clear --yes
 hop trash empty --yes
-hop wg list | up <name> | down <name> | down-all
+hop wg list | up <name> | up --all | down <name> | down-all
+hop wg helper status | install | uninstall --yes
 hop hyper status | map | unmap
 hop ps code                    # processes, busiest first
 hop kill 1234 --force --yes

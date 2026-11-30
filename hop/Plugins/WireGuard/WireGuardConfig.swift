@@ -5,8 +5,8 @@ nonisolated extension HopConfig {
         static let key = "wireguard"
         var enabled = true
         var showFlags = true
-        /// Activating a tunnel deactivates the others first.
-        var exclusive = true
+        /// Activating a tunnel deactivates the others first; off keeps several up at once.
+        var exclusive = false
         /// Tunnels as pills under the root search field.
         var bar = true
         /// Names shown in the bar, in this order; empty shows every tunnel.
@@ -17,6 +17,7 @@ nonisolated extension HopConfig {
         nonisolated struct Keys: Decodable, Equatable, Sendable {
             /// Moves the keys into the bar: ←→ select, ↵ toggles, Esc back.
             var focus = "cmd+j"
+            var connectAll = "cmd+shift+k"
             var disconnectAll = "cmd+shift+j"
             /// Modifiers for 1…9 that toggle a tunnel straight away, e.g. "alt+cmd"; "" = off.
             var direct = ""
@@ -43,10 +44,11 @@ nonisolated extension HopConfig.WireGuard {
 }
 
 nonisolated extension HopConfig.WireGuard.Keys {
-    private enum Keys: String, CodingKey { case focus, disconnectAll, direct }
+    private enum Keys: String, CodingKey { case focus, connectAll, disconnectAll, direct }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self), d = Self()
         focus = try c.value(.focus, d.focus)
+        connectAll = try c.value(.connectAll, d.connectAll)
         disconnectAll = try c.value(.disconnectAll, d.disconnectAll)
         direct = try c.value(.direct, d.direct)
     }

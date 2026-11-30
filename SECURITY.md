@@ -34,5 +34,13 @@ published with credit, unless you'd rather stay anonymous.
   without asking: the config is code. hop spawns each plugin as its own responsible process, so it does not inherit hop's
   Accessibility, Full Disk Access or other grants, but hop does not sandbox it otherwise.
   Secrets a plugin asks for live in the login Keychain and reach only that plugin.
+- **WireGuard runs `wg-quick` as root.** Without the helper, each toggle asks for an administrator
+  password. `hop wg helper install` (one prompt) adds `/private/etc/sudoers.d/hop-wg`, which lets
+  only your user run `/Library/PrivilegedHelperTools/dev.pseudobun.hop.wg/control` as root without
+  a password. That root-owned script accepts only `list`, `status`, `version`, and `up`/`down` of a
+  valid tunnel name whose `/etc/wireguard/<name>.conf` is a root-owned regular file not writable by
+  others, and runs its own root-owned copy of `bash`, `wg-quick`, `wg` and `wireguard-go` (Homebrew's
+  prefix is writable by you, so it is never run as root). wg-quick runs `PreUp`/`PostUp` hooks from
+  those configs as root: the configs are trusted. `hop wg helper uninstall --yes` removes the grant.
 - hop's state files are written `0600` inside a `0700` folder; secrets (OpenAI key, KeePassXC
   master password) live in the login Keychain.

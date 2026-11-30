@@ -1,38 +1,62 @@
 import AppKit
 
-/// A WireGuard tunnel as listed by `scutil --nc list` (WireGuard.app registers
-/// its tunnels as NetworkExtension VPN services).
+/// A `wg-quick` tunnel: `/etc/wireguard/<name>.conf`.
 nonisolated struct WireGuardTunnel: Sendable, Equatable {
     let name: String
+    /// Stable id: the tunnel name (the bar and mode key rows by it).
     let serviceID: String
     let isConnected: Bool
     let status: String
 
+    init(name: String, serviceID: String? = nil, isConnected: Bool, status: String) {
+        self.name = name
+        self.serviceID = serviceID ?? name
+        self.isConnected = isConnected
+        self.status = status
+    }
+
     var flag: String { WireGuard.flag(for: name) }
-    /// scutil reports Connecting / Disconnecting / Reasserting while the extension works.
+    /// Connecting / Disconnecting while hop runs wg-quick.
     var isTransitioning: Bool { WireGuard.isTransitioning(status) }
-    /// WireGuard.app wording: Activating → Activated, Deactivating → Deactivated.
+    /// Activating → Activated, Deactivating → Deactivated.
     var label: String { WireGuard.label(for: status) }
 }
 
-/// Port of github.com/raycast/extensions/extensions/wireguard (MIT): list via
-/// `scutil --nc list`, toggle via `scutil --nc start|stop <service id>`.
-nonisolated enum WireGuard {
-    static let scutil = "/usr/sbin/scutil"
-    // * (Connected)      xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx VPN (com.wireguard.macos) "Home"   [VPN:com.wireguard.macos]
-    private static var line: Regex<(Substring, Substring, Substring, Substring)> { /\* \((\w+)\)\s+([\w-]+?)\s+VPN\s+\(.*?"(.*?)"?\s+\[VPN:/ }
+/// Why there is no tunnel list: shown as one row in the mode, and by `hop wg list`.
+nonisolated enum WireGuardProblem: Equatable, Sendable {
+    case noWgQuick
+    case noConfigDir
+    /// /etc/wireguard cannot be listed by the user and no helper can do it.
+    case unreadable
+    case noConfigs
 
-    static func parse(_ output: String) -> [WireGuardTunnel] {
-        output.split(separator: "\n").compactMap { raw in
-            let l = String(raw)
-            guard l.contains("com.wireguard.macos"), let m = l.firstMatch(of: line) else { return nil }
-            let status = String(m.1)
-            return WireGuardTunnel(name: String(m.3), serviceID: String(m.2), isConnected: status == "Connected", status: status)
-        }
-        .sorted { a, b in
-            a.isConnected != b.isConnected ? a.isConnected : a.name.localizedCompare(b.name) == .orderedAscending
+    var title: String {
+        switch self {
+        case .noWgQuick: "wg-quick is not installed"
+        case .noConfigDir: "No /etc/wireguard"
+        case .unreadable: "Cannot read /etc/wireguard"
+        case .noConfigs: "No tunnels in /etc/wireguard"
         }
     }
+
+    var hint: String {
+        switch self {
+        case .noWgQuick: "brew install wireguard-tools wireguard-go bash"
+        case .noConfigDir, .noConfigs: "Add <name>.conf files: sudo install -m 600 -o root -g wheel *.conf /etc/wireguard/"
+        case .unreadable: "sudo chmod 755 /etc/wireguard, or hop wg helper install"
+        }
+    }
+}
+
+nonisolated struct WireGuardScan: Sendable {
+    var tunnels: [WireGuardTunnel] = []
+    var problem: WireGuardProblem?
+}
+
+/// Tunnels are the configs in /etc/wireguard; one is up when wg-quick's
+/// /var/run/wireguard/<name>.name points at a live utun with its socket.
+nonisolated enum WireGuard {
+    static let runDir = "/var/run/wireguard"
 
     /// Country flag from a name prefix like "us-…" or "gb09-…"; 🏴‍☠️ otherwise.
     static func flag(for name: String) -> String {
@@ -44,29 +68,91 @@ nonisolated enum WireGuard {
     }
 
     static func isTransitioning(_ status: String) -> Bool {
-        ["Connecting", "Disconnecting", "Reasserting"].contains(status)
+        ["Connecting", "Disconnecting"].contains(status)
     }
 
     static func label(for status: String) -> String {
         switch status {
         case "Connected": "Activated"
-        case "Connecting", "Reasserting": "Activating…"
+        case "Connecting": "Activating…"
         case "Disconnecting": "Deactivating…"
         case "Disconnected": "Deactivated"
         default: status
         }
     }
 
-    /// First line of `scutil --nc status <id>`: Connected, Connecting, Disconnecting, Disconnected…
-    static func status(of tunnel: WireGuardTunnel) async -> String? {
-        guard let r = try? await ProcessRunner.run(scutil, ["--nc", "status", tunnel.serviceID], timeout: .seconds(5)), r.ok,
-              let first = r.out.split(separator: "\n").first else { return nil }
-        return first.trimmingCharacters(in: .whitespaces)
+    /// Tunnel names from a directory listing: `<valid name>.conf`, sorted.
+    static func names(fromEntries entries: [String]) -> [String] {
+        entries.compactMap { e in
+            guard e.hasSuffix(".conf") else { return nil }
+            let n = String(e.dropLast(5))
+            return WireGuardPrivilege.isValidName(n) ? n : nil
+        }
+        .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
-    /// `scutil --nc start|stop` returns at once; poll until the extension reaches `on`, settles
-    /// elsewhere, or `timeout` passes. Calls `progress` with each status seen; returns the last one.
-    static func waitUntilSettled(_ tunnel: WireGuardTunnel, _ on: Bool, timeout: Duration = .seconds(20),
+    /// wg-quick's own check: the name file holds a utun whose socket exists, and the interface is up.
+    static func isUp(_ name: String, runDir: String = WireGuard.runDir,
+                     interfaceExists: (String) -> Bool = { if_nametoindex($0) != 0 }) -> Bool {
+        guard let iface = try? String(contentsOfFile: "\(runDir)/\(name).name", encoding: .utf8)
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              iface.wholeMatch(of: /utun\d+/) != nil,
+              FileManager.default.fileExists(atPath: "\(runDir)/\(iface).sock") else { return false }
+        return interfaceExists(iface)
+    }
+
+    /// The run dir exists but the user may not look inside it.
+    static func runDirUnreadable(_ runDir: String = WireGuard.runDir) -> Bool {
+        var isDir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: runDir, isDirectory: &isDir) && isDir.boolValue
+            && !FileManager.default.isReadableFile(atPath: runDir)
+    }
+
+    static func scan(configDir: String = WireGuardPrivilege.configDir, runDir: String = WireGuard.runDir,
+                     wgQuickInstalled: Bool = WireGuardPrivilege.brewPrefix != nil || WireGuardPrivilege.helperInstalled) async -> WireGuardScan {
+        #if DEBUG
+        // A fake list for screenshots: one name per line, "*" in front for an active tunnel.
+        if let path = UserDefaults.standard.string(forKey: "DebugWireGuardList"),
+           let text = try? String(contentsOfFile: path, encoding: .utf8) {
+            return WireGuardScan(tunnels: text.split(separator: "\n").map { l in
+                let on = l.hasPrefix("*"), n = l.trimmingCharacters(in: CharacterSet(charactersIn: "* "))
+                return WireGuardTunnel(name: n, isConnected: on, status: on ? "Connected" : "Disconnected")
+            })
+        }
+        #endif
+        guard wgQuickInstalled else { return WireGuardScan(problem: .noWgQuick) }
+        let names: [String]
+        if let entries = try? FileManager.default.contentsOfDirectory(atPath: configDir) {
+            names = Self.names(fromEntries: entries)
+        } else if FileManager.default.fileExists(atPath: configDir) {
+            guard let listed = await WireGuardPrivilege.helperList() else { return WireGuardScan(problem: .unreadable) }
+            names = Self.names(fromEntries: listed.map { $0 + ".conf" })
+        } else {
+            return WireGuardScan(problem: .noConfigDir)
+        }
+        guard !names.isEmpty else { return WireGuardScan(problem: .noConfigs) }
+        var up: Set<String>
+        if runDirUnreadable(runDir), let s = await WireGuardPrivilege.helperStatus() {
+            up = Set(s)
+        } else {
+            up = Set(names.filter { isUp($0, runDir: runDir) })
+        }
+        return WireGuardScan(tunnels: names.map {
+            WireGuardTunnel(name: $0, isConnected: up.contains($0), status: up.contains($0) ? "Connected" : "Disconnected")
+        })
+    }
+
+    static func list() async -> [WireGuardTunnel] {
+        await scan().tunnels
+    }
+
+    static func status(of tunnel: WireGuardTunnel) async -> String? {
+        await list().first { $0.name == tunnel.name }?.status
+    }
+
+    /// wg-quick returns once the tunnel is up or down; this confirms it from the run dir,
+    /// allowing a moment for the interface to show. Returns the last status seen.
+    static func waitUntilSettled(_ tunnel: WireGuardTunnel, _ on: Bool, timeout: Duration = .seconds(5),
                                  progress: (String) async -> Void = { _ in }) async -> String? {
         let start = ContinuousClock.now
         let target = on ? "Connected" : "Disconnected"
@@ -75,51 +161,51 @@ nonisolated enum WireGuard {
             if let s = await status(of: tunnel) {
                 if s != last { await progress(s) }
                 last = s
-                // Right after start/stop scutil may still report the old state for a moment.
-                if s == target || (!isTransitioning(s) && ContinuousClock.now - start > .seconds(2)) { break }
+                if s == target { break }
             }
             try? await Task.sleep(for: .milliseconds(300))
         }
         return last
     }
 
-    static func list() async -> [WireGuardTunnel] {
-        #if DEBUG
-        // A saved `scutil --nc list` output, for screenshots on a Mac without tunnels.
-        if let path = UserDefaults.standard.string(forKey: "DebugWireGuardList"),
-           let text = try? String(contentsOfFile: path, encoding: .utf8) { return parse(text) }
-        #endif
-        guard let r = try? await ProcessRunner.run(scutil, ["--nc", "list"], timeout: .seconds(10)), r.ok else { return [] }
-        return parse(r.out)
+    static func setConnected(_ tunnel: WireGuardTunnel, _ on: Bool) async -> WireGuardPrivilege.Outcome {
+        await WireGuardPrivilege.run(on ? "up" : "down", tunnel.name)
     }
 
-    static func setConnected(_ tunnel: WireGuardTunnel, _ on: Bool) async -> Bool {
-        let r = try? await ProcessRunner.run(scutil, ["--nc", on ? "start" : "stop", tunnel.serviceID], timeout: .seconds(15))
-        return r?.ok == true
-    }
-
-    /// Stops every connected tunnel but `keep` and waits for them to go down, so the next
-    /// one starts on a clean route table. Returns the ones stopped.
+    /// Stops every connected tunnel but `keep`, one after another (wg-quick edits routes and DNS).
+    /// Returns the ones stopped.
     @discardableResult
     static func stopOthers(than keep: WireGuardTunnel, in tunnels: [WireGuardTunnel]? = nil) async -> [WireGuardTunnel] {
         var all = tunnels ?? []
         if tunnels == nil { all = await list() }
         let others = all.filter { $0.serviceID != keep.serviceID && $0.isConnected }
-        var stopped: [WireGuardTunnel] = []
-        for t in others where await setConnected(t, false) { stopped.append(t) }
-        await withTaskGroup(of: Void.self) { group in
-            for t in stopped { group.addTask { _ = await waitUntilSettled(t, false, timeout: .seconds(10)) } }
-        }
-        return stopped
+        let results = await WireGuardPrivilege.run("down", others.map(\.name))
+        return others.filter { results[$0.name] == .ok }
     }
 
-    /// Stops every connected tunnel; returns how many were stopped.
-    static func disconnectAll() async -> Int {
-        var n = 0
-        for t in await list() where t.isConnected {
-            if await setConnected(t, false) { n += 1 }
+    /// Brings every tunnel that is down up (`on`), or every one that is up down, one after
+    /// another; failures do not stop the rest. Names that failed come back with their reason.
+    static func setAll(_ on: Bool, in tunnels: [WireGuardTunnel]? = nil) async -> (changed: [String], failed: [(String, String)]) {
+        var all = tunnels ?? []
+        if tunnels == nil { all = await list() }
+        let names = all.filter { $0.isConnected != on }.map(\.name)
+        guard !names.isEmpty else { return ([], []) }
+        let results = await WireGuardPrivilege.run(on ? "up" : "down", names)
+        let changed = names.filter { results[$0] == .ok }
+        let failed = names.compactMap { n in results[n].flatMap { $0.message.map { (n, $0) } } }
+        return (changed, failed)
+    }
+
+    /// "Connected 2 tunnels" / "si-home: <reason>" for a HUD or the CLI.
+    static func summary(_ on: Bool, _ r: (changed: [String], failed: [(String, String)]), total: Int) -> String {
+        let verb = on ? "Connected" : "Disconnected"
+        if r.changed.isEmpty && r.failed.isEmpty {
+            return on ? (total == 0 ? "No tunnels" : "All tunnels are already connected") : "No tunnel was connected"
         }
-        return n
+        var parts: [String] = []
+        if !r.changed.isEmpty { parts.append("\(verb) \(r.changed.count) tunnel\(r.changed.count == 1 ? "" : "s")") }
+        parts += r.failed.map { "\($0.0): \($0.1)" }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -133,6 +219,7 @@ final class WireGuardMode: Mode {
     /// Activating one tunnel deactivates the others first.
     private let exclusive: Bool
     private var tunnels: [WireGuardTunnel] = []
+    private var problem: WireGuardProblem?
     private var loaded = false
     private weak var context: LauncherContext?
 
@@ -151,7 +238,9 @@ final class WireGuardMode: Mode {
         Task {
             if let delay { try? await Task.sleep(for: delay) }
             context?.setLoading(true)
-            tunnels = await WireGuard.list()
+            let scan = await WireGuard.scan()
+            tunnels = scan.tunnels
+            problem = scan.problem
             loaded = true
             context?.setLoading(false)
             context?.reload()
@@ -169,9 +258,8 @@ final class WireGuardMode: Mode {
         context?.reload()
     }
 
-    /// Shows Activating…/Deactivating… on the row until scutil reports the tunnel settled.
+    /// Confirms the new state from the run dir, then reports it.
     private func track(_ t: WireGuardTunnel, _ on: Bool) {
-        setStatus(on ? "Connecting" : "Disconnecting", of: t)
         Task {
             let last = await WireGuard.waitUntilSettled(t, on) { [weak self] s in
                 if WireGuard.isTransitioning(s) || s == (on ? "Connected" : "Disconnected") { self?.setStatus(s, of: t) }
@@ -180,8 +268,6 @@ final class WireGuardMode: Mode {
             switch last {
             case (on ? "Connected" : "Disconnected"):
                 context?.showHUD("\(t.name) \(on ? "activated" : "deactivated")")
-            case let s? where WireGuard.isTransitioning(s):
-                context?.showHUD("\(t.name) is still \(WireGuard.label(for: s).lowercased())")
             default:
                 context?.showHUD("\(t.name) did not \(on ? "activate" : "deactivate")")
             }
@@ -195,10 +281,15 @@ final class WireGuardMode: Mode {
             list = RootRanker.rank(cands, query: SearchQuery(query), sensitivity: sensitivity).map { list[$0] }
         }
         if loaded && tunnels.isEmpty {
+            let p = problem ?? .noConfigs
             return [ResultSection(title: nil, items: [Item(
-                id: "wg.none", title: "No WireGuard tunnels found",
-                subtitle: "Install WireGuard from the App Store and add a tunnel",
-                icon: .symbol("exclamationmark.triangle"), actions: [], tracksFrecency: false)])]
+                id: "wg.none", title: p.title, subtitle: p.hint,
+                icon: .symbol("exclamationmark.triangle"),
+                actions: [Action(title: "Copy Command") {
+                    Pasteboard.copy(p.hint.replacingOccurrences(of: "Add <name>.conf files: ", with: ""))
+                    return .stayWithHUD("Copied")
+                }],
+                tracksFrecency: false)])]
         }
         let items = list.map { t in
             Item(id: "wg." + t.serviceID, title: showFlags ? "\(t.flag) \(t.name)" : t.name, subtitle: t.label,
@@ -212,8 +303,11 @@ final class WireGuardMode: Mode {
                          others.forEach { self?.setStatus("Disconnecting", of: $0) }
                          await WireGuard.stopOthers(than: t, in: others)
                      }
-                     guard await WireGuard.setConnected(t, on) else {
-                         return .failWithHUD("scutil could not \(on ? "start" : "stop") \(t.name)")
+                     self?.setStatus(on ? "Connecting" : "Disconnecting", of: t)
+                     let outcome = await WireGuard.setConnected(t, on)
+                     if let message = outcome.message {
+                         self?.refresh()
+                         return .failWithHUD("\(t.name): \(message)")
                      }
                      self?.track(t, on)
                      return .stay
@@ -234,12 +328,44 @@ enum WireGuardCommands {
                      .push(WireGuardMode(showFlags: config.wireguard.showFlags, sensitivity: config.general.sensitivity,
                                          exclusive: config.wireguard.exclusive))
                  }], pushesMode: true),
+            Item(id: "wireguard.connectAll", title: "Connect All WireGuard Tunnels",
+                 icon: .tile("network", Palette.wireguard), accessory: "Command",
+                 actions: [Action(title: "Connect All") {
+                     let all = await WireGuard.list()
+                     let r = await WireGuard.setAll(true, in: all)
+                     let text = WireGuard.summary(true, r, total: all.count)
+                     return r.failed.isEmpty ? .dismissWithHUD(text) : .failWithHUD(text)
+                 }]),
             Item(id: "wireguard.disconnectAll", title: "Disconnect All WireGuard Tunnels",
                  icon: .tile("network.slash", Palette.wireguard), accessory: "Command",
                  actions: [Action(title: "Disconnect All") {
-                     let n = await WireGuard.disconnectAll()
-                     return .dismissWithHUD(n == 0 ? "No tunnel was connected" : "Disconnected \(n) tunnel\(n == 1 ? "" : "s")")
+                     let all = await WireGuard.list()
+                     let r = await WireGuard.setAll(false, in: all)
+                     let text = WireGuard.summary(false, r, total: all.count)
+                     return r.failed.isEmpty ? .dismissWithHUD(text) : .failWithHUD(text)
                  }]),
+            helperItem(),
         ]
+    }
+}
+
+extension WireGuardCommands {
+    static let helperID = "wireguard.helper"
+
+    /// Installs the password-free helper, or removes it when it is there.
+    static func helperItem() -> Item {
+        let installed = WireGuardPrivilege.helperInstalled
+        return Item(id: helperID, title: installed ? "Remove WireGuard Helper" : "Install WireGuard Helper",
+                    subtitle: installed ? "Toggle tunnels with the administrator prompt again"
+                        : "Toggle tunnels without a password (one administrator prompt now)",
+                    icon: .tile("lock.shield", Palette.wireguard), accessory: "Command",
+                    actions: [Action(title: installed ? "Remove" : "Install", style: installed ? .destructive : .normal) {
+                        let outcome = installed ? await WireGuardPrivilege.uninstallHelper() : await WireGuardPrivilege.installHelper()
+                        switch outcome {
+                        case .ok: return .dismissWithHUD(installed ? "WireGuard helper removed" : "WireGuard helper installed")
+                        case .cancelled: return .warnWithHUD("Cancelled")
+                        case .failed(let m): return .failWithHUD(m)
+                        }
+                    }])
     }
 }

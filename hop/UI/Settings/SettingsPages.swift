@@ -74,6 +74,8 @@ enum SettingsAction: Equatable {
     case installPlugin(String)
     /// Remove an installed plugin by id.
     case removePlugin(String)
+    /// Run a launcher command by its item id (its first action), then refresh the page.
+    case command(String)
 }
 
 enum SettingsRow {
