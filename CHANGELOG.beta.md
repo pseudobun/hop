@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.31](https://github.com/pseudobun/hop/compare/v0.1.0-beta.30...v0.1.0-beta.31) (2026-11-30)
+
+
+### Features
+
+* **wireguard:** offer the helper and show tunnels whose state only root can read ([#92](https://github.com/pseudobun/hop/issues/92)) ([e3e7378](https://github.com/pseudobun/hop/commit/e3e7378f77a6e77a08c26ef1d359f770c7e217b8))
+
 ## [0.1.0-beta.30](https://github.com/pseudobun/hop/compare/v0.1.0-beta.29...v0.1.0-beta.30) (2026-11-30)
 
 
