@@ -254,6 +254,7 @@ final class WireGuardBar: NSView, LauncherStrip {
             merge(await WireGuard.list())
             let text = WireGuard.summary(on, r, total: targets.count)
             if r.failed.isEmpty { HUD.shared.show(text) } else { HUD.shared.fail(text) }
+            if !r.changed.isEmpty { WireGuardHelperOffer.afterToggle() }
         }
     }
 
@@ -312,6 +313,7 @@ final class WireGuardBar: NSView, LauncherStrip {
             }
             if let last { setStatus(last, of: t) }
             if last != target { HUD.shared.warn("\(t.name) did not \(on ? "activate" : "deactivate")") }
+            WireGuardHelperOffer.afterToggle()
         }
     }
 

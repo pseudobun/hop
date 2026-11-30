@@ -334,6 +334,7 @@ final class WireGuardMode: Mode {
                          return .failWithHUD("\(t.name): \(message)")
                      }
                      self?.track(t, on)
+                     await WireGuardHelperOffer.afterToggle()
                      return .stay
                  }], tracksFrecency: false, chip: chip(for: t))
         }
@@ -358,6 +359,7 @@ enum WireGuardCommands {
                      let all = await WireGuard.list()
                      let r = await WireGuard.setAll(true, in: all)
                      let text = WireGuard.summary(true, r, total: all.count)
+                     if !r.changed.isEmpty { await WireGuardHelperOffer.afterToggle() }
                      return r.failed.isEmpty ? .dismissWithHUD(text) : .failWithHUD(text)
                  }]),
             Item(id: "wireguard.disconnectAll", title: "Disconnect All WireGuard Tunnels",
@@ -366,6 +368,7 @@ enum WireGuardCommands {
                      let all = await WireGuard.list()
                      let r = await WireGuard.setAll(false, in: all)
                      let text = WireGuard.summary(false, r, total: all.count)
+                     if !r.changed.isEmpty { await WireGuardHelperOffer.afterToggle() }
                      return r.failed.isEmpty ? .dismissWithHUD(text) : .failWithHUD(text)
                  }]),
             helperItem(),

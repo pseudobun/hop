@@ -128,4 +128,11 @@ struct WireGuardTests {
         #expect(!c.wireguard.bar && c.wireguard.barTunnels == ["si-home"])
         #expect(HopConfig().wireguard.bar && HopConfig().wireguard.barTunnels.isEmpty)
     }
+
+    @MainActor @Test func helperOffer() {
+        #expect(WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: false, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: true, declined: false, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: true, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: false, askedThisLaunch: true))
+    }
 }
