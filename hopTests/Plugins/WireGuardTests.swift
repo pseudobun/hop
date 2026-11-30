@@ -39,6 +39,28 @@ struct WireGuardTests {
         #expect(!WireGuard.isUp("missing", runDir: dir.path, interfaceExists: live))
     }
 
+    /// wireguard-go leaves the name file 0400 root: match the socket by mtime instead.
+    @Test func upFromUnreadableNameFile() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("wg-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        func write(_ name: String, at date: Date, mode: Int = 0o644) throws {
+            let p = dir.appendingPathComponent(name).path
+            fm.createFile(atPath: p, contents: Data("utun6\n".utf8))
+            try fm.setAttributes([.modificationDate: date, .posixPermissions: mode], ofItemAtPath: p)
+        }
+        let now = Date()
+        try write("zeus.name", at: now, mode: 0o000)
+        try write("utun6.sock", at: now.addingTimeInterval(1))
+        try write("old.name", at: now.addingTimeInterval(-60), mode: 0o000)
+        let live: (String) -> Bool = { $0 == "utun6" }
+        #expect(WireGuard.nameFilesUnreadable(dir.path))
+        #expect(WireGuard.isUp("zeus", runDir: dir.path, interfaceExists: live))
+        #expect(!WireGuard.isUp("zeus", runDir: dir.path, interfaceExists: { _ in false }))
+        #expect(!WireGuard.isUp("old", runDir: dir.path, interfaceExists: live))
+    }
+
     @Test func scanProblems() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wg-\(UUID().uuidString)")
         #expect(await WireGuard.scan(configDir: dir.path, wgQuickInstalled: false).problem == .noWgQuick)
@@ -105,5 +127,12 @@ struct WireGuardTests {
         #expect(HotkeySpec.parse("cmd+j")?.display == "⌘J" && HotkeySpec.parse("alt+cmd+1")?.display == "⌥⌘1")
         #expect(!c.wireguard.bar && c.wireguard.barTunnels == ["si-home"])
         #expect(HopConfig().wireguard.bar && HopConfig().wireguard.barTunnels.isEmpty)
+    }
+
+    @MainActor @Test func helperOffer() {
+        #expect(WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: false, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: true, declined: false, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: true, askedThisLaunch: false))
+        #expect(!WireGuardHelperOffer.shouldOffer(helperInstalled: false, declined: false, askedThisLaunch: true))
     }
 }
