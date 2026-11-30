@@ -92,13 +92,37 @@ nonisolated enum WireGuard {
     }
 
     /// wg-quick's own check: the name file holds a utun whose socket exists, and the interface is up.
+    /// wireguard-go writes the name file 0400 root, so without root its interface comes from
+    /// the socket made at the same moment (wg-quick's own ±2 s mtime match).
     static func isUp(_ name: String, runDir: String = WireGuard.runDir,
                      interfaceExists: (String) -> Bool = { if_nametoindex($0) != 0 }) -> Bool {
-        guard let iface = try? String(contentsOfFile: "\(runDir)/\(name).name", encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-              iface.wholeMatch(of: /utun\d+/) != nil,
-              FileManager.default.fileExists(atPath: "\(runDir)/\(iface).sock") else { return false }
-        return interfaceExists(iface)
+        let path = "\(runDir)/\(name).name", fm = FileManager.default
+        guard fm.fileExists(atPath: path) else { return false }
+        if let text = try? String(contentsOfFile: path, encoding: .utf8) {
+            let iface = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard iface.wholeMatch(of: /utun\d+/) != nil,
+                  fm.fileExists(atPath: "\(runDir)/\(iface).sock") else { return false }
+            return interfaceExists(iface)
+        }
+        guard let nameTime = modified(path), let entries = try? fm.contentsOfDirectory(atPath: runDir) else { return false }
+        return entries.contains { e in
+            guard e.hasSuffix(".sock") else { return false }
+            let iface = String(e.dropLast(5))
+            guard iface.wholeMatch(of: /utun\d+/) != nil, let t = modified("\(runDir)/\(e)") else { return false }
+            return abs(t.timeIntervalSince(nameTime)) <= 2 && interfaceExists(iface)
+        }
+    }
+
+    private static func modified(_ path: String) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+    }
+
+    /// Some name file in the run dir that only root may read.
+    static func nameFilesUnreadable(_ runDir: String = WireGuard.runDir) -> Bool {
+        let fm = FileManager.default
+        return ((try? fm.contentsOfDirectory(atPath: runDir)) ?? []).contains {
+            $0.hasSuffix(".name") && !fm.isReadableFile(atPath: "\(runDir)/\($0)")
+        }
     }
 
     /// The run dir exists but the user may not look inside it.
@@ -132,7 +156,7 @@ nonisolated enum WireGuard {
         }
         guard !names.isEmpty else { return WireGuardScan(problem: .noConfigs) }
         var up: Set<String>
-        if runDirUnreadable(runDir), let s = await WireGuardPrivilege.helperStatus() {
+        if runDirUnreadable(runDir) || nameFilesUnreadable(runDir), let s = await WireGuardPrivilege.helperStatus() {
             up = Set(s)
         } else {
             up = Set(names.filter { isUp($0, runDir: runDir) })

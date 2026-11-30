@@ -35,8 +35,13 @@ rules; detecting conflicting `AllowedIPs` between tunnels; Intel Homebrew prefix
    `utunN` appears in `ifconfig -l`, and the socket exists. Same check wg-quick itself uses (incl. its
    ±2 s mtime tolerance). Alternative from the reference repo (`PostUp` hook writing `ifconfig desc`)
    rejected: needs editing every config. If `/var/run/wireguard` is not readable by the user, fall back
-   to `helper status`. Verify readability on a real Mac during apply (task 2.1); the fallback covers it
-   either way.
+   to `helper status`.
+   **Checked on sanctum (task 2.1):** `/var/run/wireguard` is `root:daemon 755`, so its entries are
+   listable and `stat`-able, but wireguard-go writes `<name>.name` `0400 root` and `utunN.sock`
+   `0700 root`. The name file is unreadable without root. So, without the helper, the interface is
+   matched by mtime instead: a `utunN.sock` within ±2 s of the name file whose `utunN` is live (the
+   same tolerance wg-quick uses). With the helper, `helper status` is used whenever a name file is
+   unreadable.
 
 4. **Privileged helper = small root-owned shell script, not a copy of hop.** Installed at
    `/Library/PrivilegedHelperTools/dev.pseudobun.hop.wg` (root:wheel 755), sudoers rule

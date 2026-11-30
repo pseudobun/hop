@@ -9,7 +9,7 @@
 
 ## 2. wg-quick backend
 
-- [ ] 2.1 Check on a real Mac (olympus, with a test config) whether `/var/run/wireguard/*.name` and `*.sock` are readable without root; record the result in design.md
+- [x] 2.1 Check on a real Mac (olympus, with a test config) whether `/var/run/wireguard/*.name` and `*.sock` are readable without root; record the result in design.md
 - [x] 2.2 Replace the scutil code in `WireGuard.swift` with: list from `/etc/wireguard`, status from `/var/run/wireguard` + `ifconfig -l` (helper `status` fallback), `setConnected` via `WireGuardPrivilege`; keep `WireGuardTunnel`'s shape (id = name); verify with unit tests on parsing fixture dirs (up, down, stale name file)
 - [x] 2.3 Setup rows for missing `wg-quick`, unreadable or empty `/etc/wireguard`; verify each with a fixture test
 - [x] 2.4 Update `hopTests/Plugins/WireGuardTests.swift` (drop scutil parsing tests, keep flags/barOrder/barConfig) and verify `just test` passes
