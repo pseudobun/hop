@@ -359,7 +359,8 @@ nonisolated enum WireGuardPrivilege {
     /bin/mv "$payload" "$dest"
     /bin/mv -f "$rule_tmp" "$rule"
     rule_tmp=
-    /usr/sbin/visudo -c >/dev/null
+    # Only hop's rule: a full `visudo -c` fails on unrelated files (e.g. a 0644 sudoers.d entry).
+    /usr/sbin/visudo -cf "$rule" >/dev/null
     echo "installed $dest"
     """#
 }
