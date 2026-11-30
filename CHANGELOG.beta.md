@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.32](https://github.com/pseudobun/hop/compare/v0.1.0-beta.31...v0.1.0-beta.32) (2026-11-30)
+
+
+### Features
+
+* **calendar:** add call logos, locations and an event preview with a map ([#95](https://github.com/pseudobun/hop/issues/95)) ([86aaa2c](https://github.com/pseudobun/hop/commit/86aaa2c52696112587826ce268b8e9769f99163f))
+
 ## [0.1.0-beta.31](https://github.com/pseudobun/hop/compare/v0.1.0-beta.30...v0.1.0-beta.31) (2026-11-30)
 
 
