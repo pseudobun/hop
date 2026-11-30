@@ -15,6 +15,22 @@ nonisolated struct CalendarEvent: Sendable, Equatable, Codable {
     let location: String
     /// A Meet, Zoom, Teams, Webex or FaceTime link from the URL, location or notes.
     let joinURL: URL?
+    /// Details for the preview pane; optional so `events.json` from older builds still loads.
+    var notes: String?
+    var organizer: String?
+    var attendees: [String]?
+    /// Where Calendar pinned the location, when it was picked from a suggestion.
+    var latitude: Double?
+    var longitude: Double?
+
+    /// The location without call links: a Teams or Zoom URL there says nothing a reader needs.
+    var place: String {
+        let range = NSRange(location.startIndex..., in: location)
+        let stripped = CalendarEvents.link.stringByReplacingMatches(in: location, range: range, withTemplate: "")
+        return stripped.trimmingCharacters(in: CharacterSet(charactersIn: " ,;·|\n\t"))
+    }
+
+    var callService: CallService? { joinURL.flatMap(CallService.init(url:)) }
 
     func isOngoing(at now: Date) -> Bool { start <= now && now < end }
 }
@@ -88,14 +104,21 @@ nonisolated enum CalendarEvents {
             id: e.eventIdentifier ?? UUID().uuidString, title: e.title ?? "Untitled", start: e.startDate, end: e.endDate,
             isAllDay: e.isAllDay, isBirthday: e.calendar?.type == .birthday, calendar: e.calendar?.title ?? "",
             color: rgb?.components?.prefix(3).map(Double.init) ?? [], location: e.location ?? "",
-            joinURL: joinURL(in: [e.url?.absoluteString, e.location, e.notes].compactMap { $0 }))
+            joinURL: joinURL(in: [e.url?.absoluteString, e.location, e.notes].compactMap { $0 }),
+            notes: e.notes.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(4000)) }.flatMap { $0.isEmpty ? nil : $0 },
+            organizer: e.organizer?.name,
+            attendees: e.attendees?.compactMap { a in
+                a.name ?? a.url.absoluteString.replacingOccurrences(of: "mailto:", with: "").removingPercentEncoding
+            }.filter { !$0.isEmpty },
+            latitude: e.structuredLocation?.geoLocation?.coordinate.latitude,
+            longitude: e.structuredLocation?.geoLocation?.coordinate.longitude)
     }
 
     // MARK: - Join links
 
     private static let joinHosts = ["meet.google.com", "zoom.us", "teams.microsoft.com", "teams.live.com",
                                     "webex.com", "facetime.apple.com", "whereby.com", "meet.jit.si", "around.co"]
-    private static let link = try! NSRegularExpression(pattern: #"https?://[^\s<>"')\]]+"#)
+    static let link = try! NSRegularExpression(pattern: #"https?://[^\s<>"')\]]+"#)
 
     /// The first video-call link in these texts.
     static func joinURL(in texts: [String]) -> URL? {
@@ -142,6 +165,23 @@ nonisolated enum CalendarEvents {
         if minutes < 60 { return "in \(minutes) min" }
         let h = minutes / 60, m = minutes % 60
         return m == 0 ? "in \(h) h" : "in \(h) h \(m) min"
+    }
+
+    /// Notes as plain text: Google sends HTML, Teams and Zoom long rules of underscores.
+    static func readableNotes(_ notes: String) -> String {
+        var t = notes.replacingOccurrences(of: #"<br\s*/?>|</p>|</div>|</li>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+        t = t.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+        for (entity, char) in [("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'")] {
+            t = t.replacingOccurrences(of: entity, with: char)
+        }
+        var lines: [String] = []
+        for raw in t.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if !line.isEmpty, line.allSatisfy({ "_-=*~.".contains($0) }) { continue }
+            if line.isEmpty, lines.last?.isEmpty ?? true { continue }
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// "10:30–11:00", or "All day".

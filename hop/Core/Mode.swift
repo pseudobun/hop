@@ -48,6 +48,11 @@ protocol Mode: AnyObject {
     func complete(_ query: String) -> String?
     /// The selected row changed (keys, mouse or a reload).
     func selectionDidChange(_ item: Item?)
+    /// A pane right of the list showing the selected row in detail; nil keeps the list full width.
+    /// Return the same view for every row and update it, so it is not rebuilt on each move.
+    func preview(for item: Item?) -> NSView?
+    /// The row selected when the mode is entered; nil selects the first.
+    var initialSelectionID: String? { get }
 }
 
 extension Mode {
@@ -60,4 +65,6 @@ extension Mode {
     func submit(_ query: String) -> ActionResult? { nil }
     func complete(_ query: String) -> String? { nil }
     func selectionDidChange(_ item: Item?) {}
+    func preview(for item: Item?) -> NSView? { nil }
+    var initialSelectionID: String? { nil }
 }

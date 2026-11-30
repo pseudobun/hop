@@ -265,6 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let days = names.split(separator: "|", omittingEmptySubsequences: false).map { $0.split(separator: ",").map(String.init) }
             calendar?.debugBirthdays(today: days.first ?? [], tomorrow: days.count > 1 ? days[1] : [])
         }
+        if defaults.bool(forKey: "DebugCalendarSamples") { calendar?.debugSampleEvents() }
         // `-DebugFadeProbe <seconds idle>`: after that long idle, run the launcher hotkey's action
         // (toggle) and print the panel's alpha every 4 ms through the entrance, then the same for
         // the exit; three rounds. `-DebugFadeFrames <dir>` also records every display frame of
@@ -314,6 +315,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if defaults.string(forKey: "DebugPush") == "permissions" { launcher.push(makePermissions()) }
                 if defaults.string(forKey: "DebugPush") == "emoji" { launcher.push(EmojiCommands.mode(services)) }
                 if defaults.string(forKey: "DebugPush") == "theme" { launcher.push(ThemeMode(services: services)) }
+                if defaults.string(forKey: "DebugPush") == "calendar", let calendar = services.calendar {
+                    launcher.push(CalendarMode(controller: calendar, days: 7, sensitivity: settings.data.general.sensitivity))
+                    for _ in 0..<defaults.integer(forKey: "DebugMove") { launcher.debugMove(1) }
+                }
                 if defaults.string(forKey: "DebugPush") == "expressvpn" {
                     let e = settings.data.expressvpn
                     launcher.push(ExpressVPNMode(showFlags: e.showFlags, favorites: e.favorites, sensitivity: settings.data.general.sensitivity))

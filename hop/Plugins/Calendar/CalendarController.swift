@@ -141,6 +141,29 @@ final class CalendarController {
     }
 
     private var debugEvents: [CalendarEvent] = []
+
+    /// Made-up events with calls, places and notes, for looking at rows and the preview without Calendar access.
+    private(set) var debugSamples = false
+
+    func debugSampleEvents() {
+        debugSamples = true
+        let now = Date()
+        let at = { (minutes: Double) in now.addingTimeInterval(minutes * 60) }
+        events = [
+            CalendarEvent(id: "debug.meet", title: "Weekly sync", start: at(-10), end: at(20), isAllDay: false, isBirthday: false,
+                          calendar: "Work", color: [0.26, 0.52, 0.96], location: "", joinURL: URL(string: "https://meet.google.com/abc-defg-hij"),
+                          notes: "<p>Agenda:<br>1. Roadmap &amp; hiring</p>", organizer: "Ana Novak", attendees: ["Bor Kos", "Cene Zupan", "Dora Kralj", "Eva Horvat", "Filip Golob"]),
+            CalendarEvent(id: "debug.zoom", title: "Investor call", start: at(45), end: at(105), isAllDay: false, isBirthday: false,
+                          calendar: "Lutra", color: [0.6, 0.4, 0.9], location: "https://us02web.zoom.us/j/123", joinURL: URL(string: "https://us02web.zoom.us/j/123")),
+            CalendarEvent(id: "debug.teams", title: "Faculty board", start: at(150), end: at(210), isAllDay: false, isBirthday: false,
+                          calendar: "UM", color: [0.9, 0.5, 0.2], location: "Microsoft Teams Meeting",
+                          joinURL: URL(string: "https://teams.microsoft.com/l/meetup-join/19%3ameeting"), notes: "________________\nJoin on your computer"),
+            CalendarEvent(id: "debug.place", title: "Lunch with Bor", start: at(240), end: at(300), isAllDay: false, isBirthday: false,
+                          calendar: "Personal", color: [0.2, 0.75, 0.45], location: "Prešernov trg, Ljubljana", joinURL: nil,
+                          latitude: 46.0514, longitude: 14.5060),
+        ]
+        onChange?()
+    }
     #endif
 
     /// Root's "Upcoming" rows: events running now or starting soon, then today's and tomorrow's birthdays.
@@ -150,7 +173,12 @@ final class CalendarController {
         #if DEBUG
         events += debugEvents
         #endif
-        var items = CalendarEvents.soon(events, now: now, minutes: config.soonMinutes).prefix(3).map { CalendarItems.event($0, now: now) }
+        let days = config.days, sensitivity = settings.data.general.sensitivity
+        let details = { [unowned self] (id: String) -> Mode in
+            CalendarMode(controller: self, days: days, sensitivity: sensitivity, selecting: id)
+        }
+        var items = CalendarEvents.soon(events, now: now, minutes: config.soonMinutes).prefix(3)
+            .map { CalendarItems.event($0, now: now, details: details) }
         if config.birthdays {
             let b = CalendarEvents.birthdays(events, now: now)
             items += b.today.map { CalendarItems.birthday($0, today: true) }
@@ -166,20 +194,30 @@ enum CalendarItems {
         e.color.count == 3 ? NSColor(srgbRed: e.color[0], green: e.color[1], blue: e.color[2], alpha: 1) : Palette.calendar
     }
 
-    static func event(_ e: CalendarEvent, now: Date, showDay: Bool = false) -> Item {
+    /// `details`: the Calendar list with this event selected, for rows outside it (root).
+    static func event(_ e: CalendarEvent, now: Date, showDay: Bool = false, details: ((String) -> Mode)? = nil) -> Item {
         let ongoing = e.isOngoing(at: now)
-        var detail = [CalendarEvents.timeRange(e), e.calendar]
-        if !e.location.isEmpty, e.joinURL == nil { detail.insert(e.location, at: 1) }
+        let service = e.callService
+        var detail = [CalendarEvents.timeRange(e), e.place, e.calendar]
+        if e.joinURL != nil, e.place.isEmpty || CallService.namesCall(e.place) { detail[1] = service?.name ?? "Video call" }
         if showDay { detail.insert(day(e.start, now: now), at: 0) }
         let soon = !e.isAllDay && e.start > now && e.start.timeIntervalSince(now) < 2 * 3600
         let chip: Chip? = ongoing && !e.isAllDay ? Chip(text: "Now", tone: .good)
             : soon ? Chip(text: CalendarEvents.relative(e, now: now), tone: .info) : nil
-        return Item(id: "calendar.\(e.id).\(e.start.timeIntervalSince1970)", title: e.title,
+        let icon: ItemIcon = if let service { CallLogos.icon(service) }
+            else { .tile(e.joinURL == nil ? (e.place.isEmpty ? "calendar" : "mappin.and.ellipse") : "video.fill", color(e)) }
+        let id = itemID(e)
+        var list = actions(e)
+        if let details {
+            list.append(Action(title: "Show Details", symbol: "info.circle", shortcut: .cmd("i")) { .push(details(id)) })
+        }
+        return Item(id: id, title: e.title,
                     subtitle: detail.filter { !$0.isEmpty }.joined(separator: " · "),
-                    icon: .tile(e.joinURL == nil ? "calendar" : "video.fill", color(e)),
-                    accessory: e.joinURL == nil ? nil : "Join",
-                    actions: actions(e), tracksFrecency: false, chip: chip)
+                    icon: icon, accessory: e.joinURL == nil ? nil : "Join",
+                    actions: list, tracksFrecency: false, chip: chip)
     }
+
+    static func itemID(_ e: CalendarEvent) -> String { "calendar.\(e.id).\(e.start.timeIntervalSince1970)" }
 
     /// One person's birthday, e.g. "Ana Novak" · Birthday today.
     static func birthday(_ e: CalendarEvent, today: Bool) -> Item {
@@ -204,10 +242,22 @@ enum CalendarItems {
             open(e)
             return .dismiss
         })
+        if EventMaps.isMappable(e) {
+            list.append(Action(title: "Open in Maps", symbol: "map", shortcut: .cmd("o")) {
+                EventMaps.open(e)
+                return .dismiss
+            })
+        }
         if let url = e.joinURL {
             list.append(Action(title: "Copy Call Link", shortcut: .cmd("c")) {
                 Pasteboard.copy(url.absoluteString)
                 return .dismissWithHUD("Copied call link")
+            })
+        }
+        if !e.place.isEmpty {
+            list.append(Action(title: "Copy Location", symbol: "mappin", shortcut: .cmd("l", .shift)) {
+                Pasteboard.copy(e.place)
+                return .dismissWithHUD("Copied location")
             })
         }
         return list
@@ -220,6 +270,19 @@ enum CalendarItems {
         if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
             NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
         }
+    }
+
+    /// "Today · 10:30–11:00 · 30 min", "Friday · All day", "Today – Sunday · All day".
+    static func when(_ e: CalendarEvent, now: Date, calendar: Calendar = .current) -> String {
+        let start = day(e.start, now: now, calendar: calendar)
+        if e.isAllDay {
+            let last = e.end.addingTimeInterval(-1)
+            let span = calendar.isDate(last, inSameDayAs: e.start) ? start : "\(start) – \(day(last, now: now, calendar: calendar))"
+            return "\(span) · All day"
+        }
+        let minutes = Int(e.end.timeIntervalSince(e.start) / 60)
+        let length = minutes < 60 ? "\(minutes) min" : minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min"
+        return "\(start) · \(CalendarEvents.timeRange(e)) · \(length)"
     }
 
     /// "Today", "Tomorrow", "Friday", "3 Nov".
@@ -257,15 +320,29 @@ final class CalendarMode: Mode {
     private let sensitivity: Sensitivity
     private weak var context: LauncherContext?
     private var denied = false
+    let initialSelectionID: String?
+    /// The events behind the rows on screen, by item id.
+    private var shown: [String: CalendarEvent] = [:]
+    private lazy var previewView = EventPreviewView()
 
-    init(controller: CalendarController, days: Int, sensitivity: Sensitivity) {
+    init(controller: CalendarController, days: Int, sensitivity: Sensitivity, selecting id: String? = nil) {
         self.controller = controller
         self.days = days
         self.sensitivity = sensitivity
+        initialSelectionID = id
+    }
+
+    func preview(for item: Item?) -> NSView? {
+        guard let item, let e = shown[item.id] else { return nil }
+        previewView.show(e)
+        return previewView
     }
 
     func didEnter(_ context: LauncherContext) {
         self.context = context
+        #if DEBUG
+        if controller.debugSamples { return }
+        #endif
         Task {
             let status = await controller.checkAccess()
             if status != .fullAccess {
@@ -296,6 +373,7 @@ final class CalendarMode: Mode {
         let now = Date()
         let end = Calendar.current.startOfDay(for: now).addingTimeInterval(Double(days + 1) * 86400)
         var list = controller.events.filter { $0.end > now && $0.start < end }
+        shown = Dictionary(list.map { (CalendarItems.itemID($0), $0) }, uniquingKeysWith: { a, _ in a })
         if !query.isEmpty {
             let cands = list.map { RankCandidate(id: $0.id, title: $0.title, subtitle: "\($0.calendar) \($0.location)", typeWeight: 1) }
             let items = RootRanker.rank(cands, query: SearchQuery(query), sensitivity: sensitivity)
@@ -314,7 +392,7 @@ final class CalendarMode: Mode {
         for (_, group) in Dictionary(grouping: list, by: { cal.startOfDay(for: max($0.start, now)) }).sorted(by: { $0.key < $1.key }) {
             let ordered = group.sorted { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
             let items = ordered.map { e in
-                e.isBirthday ? CalendarItems.birthday(e, today: true).with(id: "calendar.\(e.id)", subtitle: "Birthday")
+                e.isBirthday ? CalendarItems.birthday(e, today: true).with(id: CalendarItems.itemID(e), subtitle: "Birthday")
                     : CalendarItems.event(e, now: now)
             }
             sections.append(ResultSection(title: CalendarItems.day(max(group[0].start, now), now: now), items: items))
