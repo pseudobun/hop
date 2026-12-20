@@ -27,6 +27,7 @@ enum Answers {
                                left: c.fromName, right: c.toName, resultWithUnit: "\(value) \(c.to)", display: "\(value) \(c.to)")
         }
         if config.calculator.currencies, let a = currency(query, config: config) { return a }
+        if !isAmbiguous, let a = quantity(query, config: config) { return a }
         if let t = TimeZones.parse(query, now: now) {
             let shift = TimeZones.dayShift(t.from, from: t.fromZone, to: t.toZone)
             let day = shift == 0 ? "" : shift > 0 ? " · +\(shift) day" : " · \(shift) day"
@@ -51,18 +52,6 @@ enum Answers {
             }
         }
         if let a = color(query) { return a }
-        if !isAmbiguous, let m = CurrencyParser.moneyExpression(query, known: ExchangeRates.shared.codes),
-           let value = Calculator.evaluateIfExpression(m.expression) {
-            let result = formatMoney(value)
-            return SmartAnswer(kind: "Calculator", expression: "\(Calculator.pretty(m.expression)) \(m.marker)", result: result,
-                               left: "Expression", right: m.currency, resultWithUnit: "\(result) \(m.marker)", display: "\(result) \(m.marker)")
-        }
-        if !isAmbiguous, let u = Converter.unitExpression(query), let value = try? Calculator.evaluate(u.expression) {
-            let result = Converter.format(NSDecimalNumber(decimal: value).doubleValue)
-            return SmartAnswer(kind: "Calculator", expression: query.trimmingCharacters(in: .whitespaces), result: result,
-                               left: "Expression", right: u.unit.name, resultWithUnit: "\(result) \(u.unit.symbol)",
-                               display: "\(result) \(u.unit.symbol)")
-        }
         if !isAmbiguous, let value = Calculator.evaluateIfExpression(query) {
             return SmartAnswer(kind: "Calculator", expression: Calculator.pretty(query), result: Calculator.format(value),
                                left: "Expression", right: "Result")
@@ -84,6 +73,48 @@ enum Answers {
         let date = rates.snapshot?.published.map { "Rates of " + DateMath.format($0, withTime: false) } ?? to
         return SmartAnswer(kind: "Currency", expression: "\(formatMoney(q.amount)) \(q.from)", result: result,
                            left: q.from, right: "\(to) · \(date)", resultWithUnit: "\(result) \(to)", display: "\(result) \(to)")
+    }
+
+    /// "23,98 €/ 2", "5 km + 300 m in mi", "9:15 + 2h 45min", "15% of 80 €".
+    private static func quantity(_ query: String, config: HopConfig) -> SmartAnswer? {
+        let rates = ExchangeRates.shared
+        let expression = query.trimmingCharacters(in: .whitespaces)
+        let result: QuantityMath.Result?
+        do {
+            result = try QuantityMath.evaluate(query, known: rates.codes, rates: config.calculator.currencies ? rates.snapshot?.rates : [:])
+        } catch QuantityMath.MathError.needsRates {
+            guard config.calculator.currencies else { return nil }
+            rates.refreshIfNeeded()
+            return SmartAnswer(kind: "Calculator", expression: expression, result: "…", left: "Expression",
+                               right: rates.snapshot == nil ? "Fetching rates" : "No rate")
+        } catch {
+            return nil
+        }
+        guard let result else { return nil }
+        if result.usedRates { rates.refreshIfNeeded() }
+        let q = result.quantity
+        switch q.kind {
+        case .scalar:
+            let value = Calculator.format(q.value)
+            return SmartAnswer(kind: "Calculator", expression: expression, result: value, left: "Expression", right: "Result")
+        case .unit(let u):
+            let value = Converter.format(QuantityMath.double(q.value))
+            return SmartAnswer(kind: "Calculator", expression: expression, result: value, left: "Expression", right: u.name,
+                               resultWithUnit: "\(value) \(u.symbol)", display: "\(value) \(u.symbol)")
+        case .currency(let code, let marker):
+            let value = formatMoney(q.value)
+            let date = result.usedRates ? rates.snapshot?.published.map { " · Rates of " + DateMath.format($0, withTime: false) } ?? "" : ""
+            return SmartAnswer(kind: "Calculator", expression: expression, result: value, left: "Expression", right: code + date,
+                               resultWithUnit: "\(value) \(marker)", display: "\(value) \(marker)")
+        case .clock:
+            let (text, shift) = QuantityMath.clock(q.value)
+            let day = shift == 0 ? "" : abs(shift) == 1 ? " · \(shift > 0 ? "+" : "−")1 day" : " · \(shift > 0 ? "+" : "−")\(abs(shift)) days"
+            return SmartAnswer(kind: "Calculator", expression: expression, result: text, left: "Expression", right: "Time" + day)
+        case .span:
+            let (text, copy) = QuantityMath.span(q.value)
+            return SmartAnswer(kind: "Calculator", expression: expression, result: copy, left: "Expression", right: "Duration",
+                               resultWithUnit: text, display: text)
+        }
     }
 
     static func formatMoney(_ d: Decimal, locale: Locale = .current) -> String {

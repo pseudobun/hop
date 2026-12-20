@@ -25,8 +25,36 @@ extension CLI {
             if a.json { Output.json(["expression": expr, "result": s]) } else { print(s) }
             return 0
         } catch {
-            return Output.fail("cannot evaluate: \(expr)")
+            return await calcQuantity(expr, json: a.json) ?? Output.fail("cannot evaluate: \(expr)")
         }
+    }
+
+    /// "23,98 € / 2", "5 km + 300 m in mi", "9:15 + 2h 45min".
+    private static func calcQuantity(_ expr: String, json: Bool) async -> Int32? {
+        let rates = ExchangeRates.shared
+        func run() throws -> QuantityMath.Result? { try QuantityMath.evaluate(expr, known: rates.codes, rates: rates.snapshot?.rates) }
+        var result: QuantityMath.Result?
+        do {
+            result = try run()
+        } catch QuantityMath.MathError.needsRates {
+            await rates.refreshNow()
+            result = try? run()
+        } catch {
+            return nil
+        }
+        guard let q = result?.quantity else { return nil }
+        let posix = Locale(identifier: "en_US_POSIX")
+        let value: String, unit: String?
+        switch q.kind {
+        case .scalar: (value, unit) = (Calculator.format(q.value, locale: posix), nil)
+        case .unit(let u): (value, unit) = (Converter.format(QuantityMath.double(q.value), locale: posix), u.symbol)
+        case .currency(let code, _): (value, unit) = (Answers.formatMoney(q.value, locale: posix).replacingOccurrences(of: ",", with: ""), code)
+        case .clock: (value, unit) = (QuantityMath.clock(q.value).text, nil)
+        case .span: (value, unit) = (QuantityMath.span(q.value).copy, nil)
+        }
+        let text = unit.map { "\(value) \($0)" } ?? value
+        if json { Output.json(["expression": expr, "result": value, "unit": unit ?? "", "formatted": text]) } else { print(text) }
+        return 0
     }
 
     static func convert(_ a: Args) async -> Int32 {
