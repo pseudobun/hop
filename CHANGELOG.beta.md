@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.38](https://github.com/pseudobun/hop/compare/v0.1.0-beta.37...v0.1.0-beta.38) (2026-12-20)
+
+
+### Features
+
+* **calculator:** read percentages, discounts, fractions and operators written in words ([33c8b63](https://github.com/pseudobun/hop/commit/33c8b630e46a0e30c42e35f3136543c09baeb1a6))
+
 ## [0.1.0-beta.37](https://github.com/pseudobun/hop/compare/v0.1.0-beta.36...v0.1.0-beta.37) (2026-12-20)
 
 
