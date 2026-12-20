@@ -139,10 +139,12 @@ Install paw with `brew install --cask pseudobun/tap/paw`; hop finds its CLI on i
   - → at the end of the query, Tab or ⌘K opens the selected result's actions (Tab still completes paths and enters sub-modes)
   - fallbacks under the results, and alone when nothing matches so ↵ runs the first: Ask ChatGPT (sends the query), Search Google, Search GitHub (`general.fallbacks`, also any URL with `{query}`)
 - Inline answers, each a card you copy (↵), paste (⌘↵) or copy with its unit (⇧⌘C):
-  - calculator and unit conversion (`734h to min`, `1 sq mile = km2`)
+  - calculator and unit conversion (`734h to min`, `1 sq mile = km2`); numbers take either decimal separator and grouped thousands (`1.250,50`)
+  - arithmetic with money, units and clock times: `23,98 € / 2`, `10 € + 5 $ v usd`, `5 km + 300 m in mi`, `1h 30min * 3`, `120 km / 1,5 h`, `4 GB / 100 Mbit/s`, `9:15 + 2h 45min`, `17:30 - 9:15`, `15% of 80 €`
+  - numbers: `255 in hex`, `0xff`, `0b1010`, `2026 in roman`, `20 is what % of 80`, `% change from 80 to 100`, VAT (22 % unless you type a rate): `100 € z ddv`, `122 € brez ddv`, `ddv od 100`
   - currencies: `100 usd to eur`, `€50 in gbp`, `1.5k rsd v eur` (open.er-api.com rates, fetched only after you type a currency, at most twice a day; `calculator.currency` is where amounts go without a target)
   - time zones: `time in tokyo`, `5pm london in ljubljana`, `14:00 cet to pst`, `3pm tokyo`
-  - dates: `tomorrow`, `in 3 weeks`, `next friday`, `24.12. + 30 days`, `days until christmas`, `days since 1.1.2026`, `week number`, a few in Slovenian (`jutri`, `čez 2 dni`)
+  - dates, in English and Slovenian, with numbers as words and small typos forgiven: `three days from now`, `in 2 weeks and 3 days`, `3 working days from now`, `day after tomorrow`, `next week`, `end of month`, `tomorrow at 15:00`, `jutri ob 9`, `čez tri dni`, `3 days before christmas`, `easter`, `weeks until christmas`, `months since 1.1.2020`, `week of 24.12.`, `day of year`, `unix time`, `1767225600`
   - colours: `#7c5cff`, `rgb(…) to hsl` with a swatch; ⌘K copies HEX, RGB, HSL or a SwiftUI Color
   - Calculator History keeps what you copied or pasted (⌘E calculates it again)
 - Uninstall app (with `~/Library` leftovers, `brew uninstall --cask` when it applies), Clear Downloads, Empty Trash

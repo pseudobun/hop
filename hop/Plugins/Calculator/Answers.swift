@@ -27,6 +27,10 @@ enum Answers {
                                left: c.fromName, right: c.toName, resultWithUnit: "\(value) \(c.to)", display: "\(value) \(c.to)")
         }
         if config.calculator.currencies, let a = currency(query, config: config) { return a }
+        if !isAmbiguous, let n = NumberAnswers.answer(query) {
+            return SmartAnswer(kind: n.kind, expression: n.expression, result: n.result, left: n.left, right: n.right,
+                               resultWithUnit: n.display, display: n.display)
+        }
         if !isAmbiguous, let a = quantity(query, config: config) { return a }
         if let t = TimeZones.parse(query, now: now) {
             let shift = TimeZones.dayShift(t.from, from: t.fromZone, to: t.toZone)
@@ -37,18 +41,40 @@ enum Answers {
                                right: "\(t.toName) · \(TimeZones.offset(t.toZone, at: t.from))\(day)")
         }
         if !isAmbiguous, let d = DateMath.parse(query, now: now) {
+            let expression = query.trimmingCharacters(in: .whitespaces)
             switch d {
             case .date(let date, let withTime):
-                return SmartAnswer(kind: "Date", expression: query.trimmingCharacters(in: .whitespaces), result: DateMath.format(date, withTime: withTime),
-                                   left: "Expression", right: DateMath.relative(date, now: now))
+                return SmartAnswer(kind: "Date", expression: expression, result: DateMath.format(date, withTime: withTime),
+                                   left: "Expression", right: DateMath.relative(date, now: now, withTime: withTime))
             case .days(let n, let from, let to):
                 let text = abs(n) == 1 ? "1 day" : "\(abs(n)) days"
                 return SmartAnswer(kind: "Date", expression: "\(DateMath.short(from, now: now)) → \(DateMath.short(to, now: now))",
                                    result: "\(abs(n))", left: "Between", right: n < 0 ? "ago · \(DateMath.weeksAndDays(n))" : DateMath.weeksAndDays(n),
                                    resultWithUnit: text, display: text)
-            case .week(let w, let y):
-                return SmartAnswer(kind: "Date", expression: "Today", result: "\(w)", left: DateMath.format(now, withTime: false),
+            case .between(let from, let to, let unit):
+                let (n, detail) = DateMath.count(from: from, to: to, unit: unit)
+                let word = switch unit {
+                case .weekOfYear: "week"
+                case .month: "month"
+                case .year: "year"
+                case .hour: "hour"
+                default: "minute"
+                }
+                let text = "\(abs(n)) \(word)\(abs(n) == 1 ? "" : "s")"
+                let withTime = unit == .hour || unit == .minute
+                return SmartAnswer(kind: "Date", expression: "\(DateMath.format(from, withTime: withTime)) → \(DateMath.format(to, withTime: withTime))",
+                                   result: "\(abs(n))", left: "Between", right: (to < from ? "ago · " : "") + detail,
+                                   resultWithUnit: text, display: text)
+            case .week(let w, let y, let date):
+                return SmartAnswer(kind: "Date", expression: date == nil ? "Today" : expression, result: "\(w)",
+                                   left: DateMath.format(date ?? now, withTime: false),
                                    right: "ISO week of \(y)", resultWithUnit: "Week \(w)", display: "Week \(w)")
+            case .dayOfYear(let n, let date):
+                return SmartAnswer(kind: "Date", expression: expression, result: "\(n)", left: DateMath.format(date, withTime: false),
+                                   right: "Day of the year", resultWithUnit: "Day \(n)", display: "Day \(n)")
+            case .unix(let seconds, let date):
+                return SmartAnswer(kind: "Date", expression: expression, result: "\(seconds)", left: DateMath.format(date, withTime: true),
+                                   right: "Unix time")
             }
         }
         if let a = color(query) { return a }
