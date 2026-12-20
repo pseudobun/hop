@@ -6,6 +6,18 @@
     <description>hop releases</description>
     <language>en</language>
     <item>
+      <title>hop 0.1.0-beta.35</title>
+      <pubDate>Sun, 20 Dec 2026 20:18:02 +0000</pubDate>
+      <sparkle:version>244</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.35</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Features</h3>
+<ul>
+<li><b>calculator:</b> calculate with units such as "5 km / 2" and "5 km + 300 m" (<a href="https://github.com/pseudobun/hop/commit/f011ab3c946badc7f8adaaab7c1fe60f929bb361">f011ab3</a>)</li>
+</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.35">Release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.35/hop-0.1.0-beta.35-macos.zip" type="application/octet-stream" sparkle:edSignature="lBOL9sV3OQ/Ib83WP+PPPPA40ZjegH0wHVV6A17Nla7wu3rsW962235SvYA1BsL5V6mj0brj6wSWnHfWt/KOAA==" length="5360129"/>
+    </item>
+    <item>
       <title>hop 0.1.0-beta.34</title>
       <pubDate>Sun, 20 Dec 2026 20:07:54 +0000</pubDate>
       <sparkle:version>241</sparkle:version>
@@ -237,18 +249,6 @@
 <li><b>ui:</b> fade the launcher in instead of popping it up (<a href="https://github.com/pseudobun/hop/issues/49">#49</a>) (<a href="https://github.com/pseudobun/hop/commit/de18cffb95de99c8db972395891d0afd0ed2696f">de18cff</a>)</li>
 </ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.16">Release on GitHub</a></p>]]></description>
       <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.16/hop-0.1.0-beta.16-macos.zip" type="application/octet-stream" sparkle:edSignature="6I6xOLLUDgKHqzq5Kf6JgHWxKyu9zRCUsxljSFstKqPYz463WVhac1tR8/nKWqB1+A7w+GVwi+MPLLOxFoBxCQ==" length="5209027"/>
-    </item>
-    <item>
-      <title>hop 0.1.0-beta.15</title>
-      <pubDate>Thu, 12 Nov 2026 18:28:02 +0000</pubDate>
-      <sparkle:version>156</sparkle:version>
-      <sparkle:shortVersionString>0.1.0-beta.15</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Bug Fixes</h3>
-<ul>
-<li><b>cask:</b> name the conflicting cask with its tap (<a href="https://github.com/pseudobun/hop/issues/47">#47</a>) (<a href="https://github.com/pseudobun/hop/commit/51a5ac0910e9b51bd32a3fb0d7cc583e058eb3bd">51a5ac0</a>)</li>
-</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.15">Release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.15/hop-0.1.0-beta.15-macos.zip" type="application/octet-stream" sparkle:edSignature="EQdmGjLCjAvAg1z+qB1rt42UrcLx7MojTpEy2RC2TFBHPx+75PB/6Mi3mxWIT/VY8IKeWi5UIdT7WfH4ltcyBw==" length="5208750"/>
     </item>
   </channel>
 </rss>
