@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.36](https://github.com/pseudobun/hop/compare/v0.1.0-beta.35...v0.1.0-beta.36) (2026-12-20)
+
+
+### Features
+
+* **calculator:** calculate with money, units and clock times in one evaluator ([50fa057](https://github.com/pseudobun/hop/commit/50fa057899a98a3ad1c9847fd6c39571d75db498))
+
 ## [0.1.0-beta.35](https://github.com/pseudobun/hop/compare/v0.1.0-beta.34...v0.1.0-beta.35) (2026-12-20)
 
 
