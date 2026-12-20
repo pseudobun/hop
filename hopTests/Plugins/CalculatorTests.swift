@@ -54,4 +54,20 @@ struct CalculatorTests {
         #expect(CurrencyParser.moneyExpression("2 + 2", known: known) == nil)
         #expect(CurrencyParser.moneyExpression("dinner 2 + 2", known: known) == nil)
     }
+
+    @Test(arguments: [
+        ("5 km / 2", "2.5", "km"), ("5 km + 300 m", "5.3", "km"), ("(2 + 3) kg * 4", "20", "kg"),
+        ("1,5 h - 30 min", "1", "h"), ("20 °C + 5 °C", "25", "°C"), ("100 km/h * 2", "200", "km/h"),
+    ])
+    func unitArithmetic(_ input: String, _ value: String, _ symbol: String) throws {
+        let u = try #require(Converter.unitExpression(input))
+        #expect(u.unit.symbol == symbol)
+        #expect(Calculator.format(try Calculator.evaluate(u.expression), locale: Self.posix) == value)
+    }
+
+    @Test(arguments: ["5 km", "2 km * 3 km", "10 km / 2 kg", "dinner 2 + 2", "2 + 2", "km + 2"])
+    func notUnitArithmetic(_ input: String) {
+        let u = Converter.unitExpression(input)
+        #expect(u == nil || (try? Calculator.evaluate(u!.expression)) == nil)
+    }
 }
