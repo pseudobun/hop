@@ -123,6 +123,8 @@ struct AnswerTests {
         #expect(Answers.answer(for: "5 km to mi", config: HopConfig(), isAmbiguous: false)?.kind == "Conversion")
         #expect(Answers.answer(for: "2+2", config: HopConfig(), isAmbiguous: false)?.result == "4")
         #expect(Answers.answer(for: "2+2", config: HopConfig(), isAmbiguous: true) == nil)
+        let money = Answers.answer(for: "23,98 €/ 2", config: HopConfig(), isAmbiguous: false)
+        #expect(money?.kind == "Calculator" && money?.display?.hasSuffix(" €") == true && money?.right == "EUR")
         #expect(Answers.answer(for: "tomorrow", config: HopConfig(), isAmbiguous: false)?.kind == "Date")
         #expect(Answers.answer(for: "time in tokyo", config: HopConfig(), isAmbiguous: true)?.kind == "Time Zones")
         #expect(Answers.formatMoney(1234.5, locale: Locale(identifier: "en_US")) == "1,234.50")

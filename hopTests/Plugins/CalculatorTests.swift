@@ -42,4 +42,16 @@ struct CalculatorTests {
     func pretty(_ input: String, _ expected: String) {
         #expect(Calculator.pretty(input, locale: Self.posix) == expected)
     }
+
+    @Test func moneyArithmetic() {
+        let known: Set<String> = ["EUR", "USD", "GBP", "RSD"]
+        let m = CurrencyParser.moneyExpression("23,98 €/ 2", known: known)
+        #expect(m?.currency == "EUR" && m?.marker == "€")
+        #expect(m.flatMap { Calculator.evaluateIfExpression($0.expression) } == Decimal(string: "11.99"))
+        #expect(CurrencyParser.moneyExpression("$10 + $5", known: known).map { $0.currency } == "USD")
+        #expect(CurrencyParser.moneyExpression("100 eur * 3", known: known).map { [$0.currency, $0.marker] } == ["EUR", "EUR"])
+        #expect(CurrencyParser.moneyExpression("10 € + 5 $", known: known) == nil) // two currencies
+        #expect(CurrencyParser.moneyExpression("2 + 2", known: known) == nil)
+        #expect(CurrencyParser.moneyExpression("dinner 2 + 2", known: known) == nil)
+    }
 }

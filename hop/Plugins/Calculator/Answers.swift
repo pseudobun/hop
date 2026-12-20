@@ -51,6 +51,12 @@ enum Answers {
             }
         }
         if let a = color(query) { return a }
+        if !isAmbiguous, let m = CurrencyParser.moneyExpression(query, known: ExchangeRates.shared.codes),
+           let value = Calculator.evaluateIfExpression(m.expression) {
+            let result = formatMoney(value)
+            return SmartAnswer(kind: "Calculator", expression: "\(Calculator.pretty(m.expression)) \(m.marker)", result: result,
+                               left: "Expression", right: m.currency, resultWithUnit: "\(result) \(m.marker)", display: "\(result) \(m.marker)")
+        }
         if !isAmbiguous, let value = Calculator.evaluateIfExpression(query) {
             return SmartAnswer(kind: "Calculator", expression: Calculator.pretty(query), result: Calculator.format(value),
                                left: "Expression", right: "Result")
