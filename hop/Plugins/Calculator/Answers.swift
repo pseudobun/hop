@@ -57,6 +57,12 @@ enum Answers {
             return SmartAnswer(kind: "Calculator", expression: "\(Calculator.pretty(m.expression)) \(m.marker)", result: result,
                                left: "Expression", right: m.currency, resultWithUnit: "\(result) \(m.marker)", display: "\(result) \(m.marker)")
         }
+        if !isAmbiguous, let u = Converter.unitExpression(query), let value = try? Calculator.evaluate(u.expression) {
+            let result = Converter.format(NSDecimalNumber(decimal: value).doubleValue)
+            return SmartAnswer(kind: "Calculator", expression: query.trimmingCharacters(in: .whitespaces), result: result,
+                               left: "Expression", right: u.unit.name, resultWithUnit: "\(result) \(u.unit.symbol)",
+                               display: "\(result) \(u.unit.symbol)")
+        }
         if !isAmbiguous, let value = Calculator.evaluateIfExpression(query) {
             return SmartAnswer(kind: "Calculator", expression: Calculator.pretty(query), result: Calculator.format(value),
                                left: "Expression", right: "Result")
