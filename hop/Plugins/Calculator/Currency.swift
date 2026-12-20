@@ -75,6 +75,40 @@ nonisolated enum CurrencyParser {
         return nil
     }
 
+    /// Arithmetic on amounts of one currency: "23,98 €/ 2", "$10 + $5", "100 eur * 3".
+    /// Returns the expression without its currency markers, the currency and how to write it
+    /// after the result (the symbol typed, else the code).
+    static func moneyExpression(_ input: String, known: Set<String>) -> (expression: String, currency: String, marker: String)? {
+        let original = Array(input), chars = Array(input.lowercased())
+        guard chars.count < 120, chars.contains(where: \.isNumber) else { return nil }
+        let markers = (Array(symbols.keys) + Array(names.keys) + known.map { $0.lowercased() })
+            .filter { !Calculator.functionNames.contains($0) }
+            .sorted { $0.count > $1.count }
+            .map { (text: $0, chars: Array($0)) }
+        var out = "", codes = Set<String>(), marker: String?
+        var i = 0
+        scan: while i < chars.count {
+            for m in markers where i + m.chars.count <= chars.count && Array(chars[i..<(i + m.chars.count)]) == m.chars {
+                let end = i + m.chars.count
+                if m.chars.contains(where: \.isLetter) {
+                    // Words only as whole words ("din" is a currency, "dinner" is not).
+                    if i > 0, chars[i - 1].isLetter { continue }
+                    if end < chars.count, chars[end].isLetter { continue }
+                }
+                guard let code = currency(m.text, known: known) else { continue }
+                codes.insert(code)
+                marker = marker ?? (m.chars.contains { !$0.isLetter } && original.count == chars.count ? String(original[i..<end]) : code)
+                out += " "
+                i = end
+                continue scan
+            }
+            out.append(chars[i])
+            i += 1
+        }
+        guard codes.count == 1, let code = codes.first, let marker else { return nil }
+        return (out.trimmingCharacters(in: .whitespaces), code, marker)
+    }
+
     /// "1,250.50", "1.250,50", "1.5k", "2m", "12".
     static func number(_ raw: String) -> Decimal? {
         var s = raw.trimmingCharacters(in: .whitespaces)
