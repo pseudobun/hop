@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.37](https://github.com/pseudobun/hop/compare/v0.1.0-beta.36...v0.1.0-beta.37) (2026-12-20)
+
+
+### Features
+
+* **calculator:** understand far more dates, plus number bases, percentages and VAT ([01031b9](https://github.com/pseudobun/hop/commit/01031b91f82e8e14e0c10ea25d958c67569a9894))
+
 ## [0.1.0-beta.36](https://github.com/pseudobun/hop/compare/v0.1.0-beta.35...v0.1.0-beta.36) (2026-12-20)
 
 
