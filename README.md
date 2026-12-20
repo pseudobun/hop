@@ -140,7 +140,7 @@ Install paw with `brew install --cask pseudobun/tap/paw`; hop finds its CLI on i
   - fallbacks under the results, and alone when nothing matches so ↵ runs the first: Ask ChatGPT (sends the query), Search Google, Search GitHub (`general.fallbacks`, also any URL with `{query}`)
 - Inline answers, each a card you copy (↵), paste (⌘↵) or copy with its unit (⇧⌘C):
   - calculator and unit conversion (`734h to min`, `1 sq mile = km2`); numbers take either decimal separator and grouped thousands (`1.250,50`)
-  - arithmetic with money, units and clock times: `23,98 € / 2`, `10 € + 5 $ v usd`, `5 km + 300 m in mi`, `1h 30min * 3`, `120 km / 1,5 h`, `4 GB / 100 Mbit/s`, `9:15 + 2h 45min`, `17:30 - 9:15`, `15% of 80 €`
+  - arithmetic with money, units and clock times: `23,98 € / 2`, `10 € + 5 $ v usd`, `5 km + 300 m in mi`, `1h 30min * 3`, `120 km / 1,5 h`, `4 GB / 100 Mbit/s`, `9:15 + 2h 45min`, `17:30 - 9:15`, `15% of 80 €`, also in words: `20 percent of 100`, `20% off 100`, `15% tip on 80`, `20% popust na 100`, `half of 100`, `1/3 of 90`, `what is 5 times 3`
   - numbers: `255 in hex`, `0xff`, `0b1010`, `2026 in roman`, `20 is what % of 80`, `% change from 80 to 100`, VAT (22 % unless you type a rate): `100 € z ddv`, `122 € brez ddv`, `ddv od 100`
   - currencies: `100 usd to eur`, `€50 in gbp`, `1.5k rsd v eur` (open.er-api.com rates, fetched only after you type a currency, at most twice a day; `calculator.currency` is where amounts go without a target)
   - time zones: `time in tokyo`, `5pm london in ljubljana`, `14:00 cet to pst`, `3pm tokyo`

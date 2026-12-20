@@ -113,6 +113,46 @@ nonisolated enum Calculator {
         return tokens
     }
 
+    // MARK: - Words
+
+    /// Natural phrasing as an expression: "what is 20 percent of 100" → "20% of 100",
+    /// "20% off 100" → "(100) - 20%", "15% tip on 80" → "(80) + 15%", "half of 100" → "(0.5) of 100",
+    /// "5 times 3" → "5 * 3", "square root of 16" → "sqrt(16)", "2+2=" → "2+2".
+    static func naturalLanguage(_ input: String) -> String {
+        var s = input.trimmingCharacters(in: .whitespaces)
+        while s.hasSuffix("?") || s.hasSuffix("=") { s.removeLast() }
+        s = s.trimmingCharacters(in: .whitespaces)
+        let lower = s.lowercased()
+        for p in ["what is ", "what's ", "whats ", "how much is ", "calculate ", "koliko je ", "koliko znaša ", "izračunaj ", "izracunaj "]
+        where lower.hasPrefix(p) {
+            s = String(s.dropFirst(p.count))
+            break
+        }
+        s = s.replacing(/(?i)\s*\b(?:per ?cent|percent|procent(?:ov|a|e|i)?|odstot(?:ek|kov|ka|ke|ki))\b/, with: "%")
+        let fractions: [String: String] = [
+            "half": "0.5", "polovica": "0.5", "polovico": "0.5", "pol": "0.5", "third": "1/3", "tretjina": "1/3", "tretjino": "1/3",
+            "quarter": "0.25", "četrtina": "0.25", "četrtino": "0.25", "cetrtina": "0.25", "cetrtino": "0.25",
+        ]
+        s = s.replacing(/(?i)\b(?:a\s+|one\s+)?(half|third|quarter|polovica|polovico|pol|tretjina|tretjino|četrtina|četrtino|cetrtina|cetrtino)\s+(of|od)\b/) {
+            "(\(fractions[String($0.1).lowercased()] ?? "1")) \($0.2)"
+        }
+        s = s.replacing(/(?i)\b(?:square root|kvadratni koren)\s+(?:of\s+|iz\s+)?([\d.,]+)/) { "sqrt(\($0.1))" }
+        let words: [(Regex<Substring>, String)] = [
+            (/(?i)\s+(?:times|multiplied by|krat|pomnoženo z|pomnozeno z)\s+/, " * "),
+            (/(?i)\s+(?:divided by|deljeno z|deljeno s|deljeno)\s+/, " / "),
+            (/(?i)\s+(?:plus)\s+/, " + "),
+            (/(?i)\s+(?:minus)\s+/, " - "),
+        ]
+        for (r, op) in words { s = s.replacing(r, with: op) }
+        // "20% off 100", "15% tip on 80", "20% popust na 100"
+        if let m = s.wholeMatch(of: /(?i)(.+?%)\s+(?:off(?: of)?|discount on|discount off|less than|popusta? na|popusta? od|manj kot|manj od)\s+(.+)/) {
+            s = "(\(m.2)) - \(m.1)"
+        } else if let m = s.wholeMatch(of: /(?i)(.+?%)\s+(?:tip on|tip for|more than|on top of|markup on|napitnine na|napitnine od|več kot|vec kot|pribitka na)\s+(.+)/) {
+            s = "(\(m.2)) + \(m.1)"
+        }
+        return s
+    }
+
     // MARK: - Numbers
 
     static func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }

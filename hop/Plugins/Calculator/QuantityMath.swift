@@ -20,6 +20,8 @@ nonisolated enum QuantityMath {
         case clock
         /// Seconds between two clock times.
         case span
+
+        var isScalar: Bool { if case .scalar = self { true } else { false } }
     }
 
     struct Quantity {
@@ -294,10 +296,11 @@ nonisolated enum QuantityMath {
                     lhs.isPercent = true
                 case .of:
                     // "15% of 80 €", "15 % od 80"
-                    guard 25 >= minPower else { break loop }
+                    guard 15 >= minPower else { break loop }
                     pos += 1
-                    guard lhs.isPercent else { throw MathError.syntax }
-                    let rhs = try expression(26)
+                    // "15% of 80", "(1/3) of 90", "0.5 of 100"; not "2 of 3"
+                    guard lhs.isPercent || (lhs.kind.isScalar && lhs.value > 0 && lhs.value < 1) else { throw MathError.syntax }
+                    let rhs = try expression(16)
                     lhs = try QuantityMath.multiply(lhs.resolved, rhs.resolved)
                 case .op(let op):
                     guard let p = Self.infixPower(op), p.left >= minPower else { break loop }
