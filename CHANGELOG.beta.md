@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.35](https://github.com/pseudobun/hop/compare/v0.1.0-beta.34...v0.1.0-beta.35) (2026-12-20)
+
+
+### Features
+
+* **calculator:** calculate with units such as "5 km / 2" and "5 km + 300 m" ([f011ab3](https://github.com/pseudobun/hop/commit/f011ab3c946badc7f8adaaab7c1fe60f929bb361))
+
 ## [0.1.0-beta.34](https://github.com/pseudobun/hop/compare/v0.1.0-beta.33...v0.1.0-beta.34) (2026-12-20)
 
 
