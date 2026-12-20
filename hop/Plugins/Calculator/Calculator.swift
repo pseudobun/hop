@@ -84,18 +84,10 @@ nonisolated enum Calculator {
         while i < chars.count {
             let ch = chars[i]
             if ch.isWhitespace { i += 1; continue }
-            if ch.isNumber || ((ch == "." || ch == ",") && i + 1 < chars.count && chars[i + 1].isNumber) {
-                var j = i, text = "", seenPoint = false
-                while j < chars.count {
-                    let c = chars[j]
-                    if c.isNumber { text.append(c) }
-                    else if (c == "." || c == ",") && !seenPoint { seenPoint = true; text.append(".") }
-                    else { break }
-                    j += 1
-                }
-                guard let d = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else { throw CalcError.syntax }
+            if startsNumber(chars, at: i) {
+                let (d, end) = try scanNumber(chars, at: i)
                 tokens.append(.number(d))
-                i = j
+                i = end
                 continue
             }
             if ch.isLetter || ch == "π" {
@@ -119,6 +111,58 @@ nonisolated enum Calculator {
             i += 1
         }
         return tokens
+    }
+
+    // MARK: - Numbers
+
+    static func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }
+
+    /// A digit, or a decimal separator right before one (".5", ",5").
+    static func startsNumber(_ chars: [Character], at i: Int) -> Bool {
+        isDigit(chars[i]) || ((chars[i] == "." || chars[i] == ",") && i + 1 < chars.count && isDigit(chars[i + 1]))
+    }
+
+    /// The number at `start` and where it ends: "12", "1,5", "1.5", "1.250,50", "1,250.50", "1.250.000".
+    static func scanNumber(_ chars: [Character], at start: Int) throws -> (value: Decimal, end: Int) {
+        var j = start, text = ""
+        while j < chars.count {
+            let c = chars[j]
+            if isDigit(c) { text.append(c) }
+            else if c == "." || c == ",", j + 1 < chars.count, isDigit(chars[j + 1]) { text.append(c) }
+            else { break }
+            j += 1
+        }
+        guard let value = parseNumber(text) else { throw CalcError.syntax }
+        return (value, j)
+    }
+
+    /// One separator, "." or ",", is the decimal point. With both, the later one is and the other
+    /// groups thousands; one repeated groups thousands. Groups must have three digits.
+    static func parseNumber(_ raw: String) -> Decimal? {
+        let commas = raw.filter { $0 == "," }.count, dots = raw.filter { $0 == "." }.count
+        var decimal: Character?, group: Character?
+        if commas > 0 && dots > 0 {
+            decimal = raw.lastIndex(of: ",")! > raw.lastIndex(of: ".")! ? "," : "."
+            group = decimal == "," ? "." : ","
+            guard raw.filter({ $0 == decimal }).count == 1 else { return nil }
+        } else if commas + dots == 1 {
+            decimal = commas == 1 ? "," : "."
+        } else if commas + dots > 1 {
+            group = commas > 0 ? "," : "."
+        }
+        var whole = raw, fraction = ""
+        if let decimal, let r = raw.lastIndex(of: decimal) {
+            whole = String(raw[..<r])
+            fraction = String(raw[raw.index(after: r)...])
+        }
+        if let group {
+            let parts = whole.split(separator: group, omittingEmptySubsequences: false)
+            guard parts.count > 1, (1...3).contains(parts[0].count), parts.dropFirst().allSatisfy({ $0.count == 3 }) else { return nil }
+            whole = parts.joined()
+        }
+        guard whole.allSatisfy(isDigit), fraction.allSatisfy(isDigit), !(whole + fraction).isEmpty else { return nil }
+        let text = fraction.isEmpty ? whole : "\(whole.isEmpty ? "0" : whole).\(fraction)"
+        return Decimal(string: text, locale: Locale(identifier: "en_US_POSIX"))
     }
 
     // MARK: - AST
