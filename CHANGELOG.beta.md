@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.34](https://github.com/pseudobun/hop/compare/v0.1.0-beta.33...v0.1.0-beta.34) (2026-12-20)
+
+
+### Features
+
+* **calculator:** calculate with currency amounts such as "23,98 €/ 2" ([97a6a47](https://github.com/pseudobun/hop/commit/97a6a4705751f46f252bde160e7066402d41b15a))
+
 ## [0.1.0-beta.33](https://github.com/pseudobun/hop/compare/v0.1.0-beta.32...v0.1.0-beta.33) (2026-11-30)
 
 
