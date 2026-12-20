@@ -31,7 +31,8 @@ enum Answers {
             return SmartAnswer(kind: n.kind, expression: n.expression, result: n.result, left: n.left, right: n.right,
                                resultWithUnit: n.display, display: n.display)
         }
-        if !isAmbiguous, let a = quantity(query, config: config) { return a }
+        let math = Calculator.naturalLanguage(query)
+        if !isAmbiguous, let a = quantity(math, config: config) { return a }
         if let t = TimeZones.parse(query, now: now) {
             let shift = TimeZones.dayShift(t.from, from: t.fromZone, to: t.toZone)
             let day = shift == 0 ? "" : shift > 0 ? " · +\(shift) day" : " · \(shift) day"
@@ -78,8 +79,8 @@ enum Answers {
             }
         }
         if let a = color(query) { return a }
-        if !isAmbiguous, let value = Calculator.evaluateIfExpression(query) {
-            return SmartAnswer(kind: "Calculator", expression: Calculator.pretty(query), result: Calculator.format(value),
+        if !isAmbiguous, let value = Calculator.evaluateIfExpression(math) {
+            return SmartAnswer(kind: "Calculator", expression: Calculator.pretty(math), result: Calculator.format(value),
                                left: "Expression", right: "Result")
         }
         return nil
