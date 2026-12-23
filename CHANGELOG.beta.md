@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.41](https://github.com/pseudobun/hop/compare/v0.1.0-beta.40...v0.1.0-beta.41) (2026-12-23)
+
+
+### Features
+
+* **shelf:** follow the pointer while the modifier stays down ([581420e](https://github.com/pseudobun/hop/commit/581420e2d63c5be0c88c4671be6bd2a5d064a2b5))
+
 ## [0.1.0-beta.40](https://github.com/pseudobun/hop/compare/v0.1.0-beta.39...v0.1.0-beta.40) (2026-12-23)
 
 
