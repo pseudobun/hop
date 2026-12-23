@@ -78,11 +78,22 @@ final class DragWatcher {
 
     /// A shake or the modifier during a drag: open a shelf at this screen point.
     var onActivate: ((NSPoint) -> Void)?
+    /// The modifier held and a shake without dragging: bring the open shelf to this screen point.
+    var onSummon: ((NSPoint) -> Void)?
     /// The mouse button went up after a drag of content.
     var onDragEnd: (() -> Void)?
 
     var config = Config() {
-        didSet { shake.sensitivity = config.sensitivity }
+        didSet {
+            shake.sensitivity = config.sensitivity
+            summonShake.sensitivity = config.sensitivity
+            updateMoveMonitor()
+        }
+    }
+
+    /// A shelf is open. Pointer moves are only watched while this is true.
+    var canSummon = false {
+        didSet { if canSummon != oldValue { updateMoveMonitor() } }
     }
 
     private(set) var isDragging = false
@@ -92,6 +103,8 @@ final class DragWatcher {
     private var activated = false
     private var ignored = false
     private var shake = ShakeDetector()
+    private var moveMonitor: Any?
+    private var summonShake = ShakeDetector()
     /// When the drag pasteboard was last asked (event time).
     private var lastPoll: TimeInterval = 0
     /// Selecting text or moving a window sends 60–120 drag events a second and none of
@@ -108,12 +121,37 @@ final class DragWatcher {
         add(.leftMouseDown) { [weak self] _ in self?.mouseDown() }
         add(.leftMouseDragged) { [weak self] event in self?.dragged(event) }
         add(.leftMouseUp) { [weak self] _ in self?.mouseUp() }
+        updateMoveMonitor()
     }
 
     func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
         isDragging = false
+        updateMoveMonitor()
+    }
+
+    private func updateMoveMonitor() {
+        let wanted = isRunning && canSummon && config.shake && !config.modifiers.isEmpty
+        if wanted, moveMonitor == nil {
+            summonShake.reset()
+            moveMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] in self?.moved($0) }
+        } else if !wanted, let monitor = moveMonitor {
+            NSEvent.removeMonitor(monitor)
+            moveMonitor = nil
+        }
+    }
+
+    private func moved(_ event: NSEvent) {
+        guard holdsModifiers(event) else { return summonShake.reset() }
+        let point = NSEvent.mouseLocation
+        if summonShake.add(x: point.x, time: event.timestamp) { onSummon?(point) }
+    }
+
+    /// Exactly the configured modifiers are down.
+    private func holdsModifiers(_ event: NSEvent) -> Bool {
+        !config.modifiers.isEmpty
+            && event.modifierFlags.intersection([.shift, .control, .option, .command]) == config.modifiers
     }
 
     private func mouseDown() {
@@ -136,8 +174,7 @@ final class DragWatcher {
         }
         guard !activated, !ignored else { return }
         let point = NSEvent.mouseLocation
-        let mods = event.modifierFlags.intersection([.shift, .control, .option, .command])
-        let held = !config.modifiers.isEmpty && mods == config.modifiers
+        let held = holdsModifiers(event)
         let shook = config.shake && shake.add(x: point.x, time: event.timestamp)
         if held || shook {
             activated = true

@@ -9,7 +9,9 @@ final class ShelfController {
     private let settings: AppSettings
     private var config: HopConfig.Shelf { settings.data.shelf }
     private let watcher = DragWatcher()
-    private(set) var shelves: [Shelf] = []
+    private(set) var shelves: [Shelf] = [] {
+        didSet { watcher.canSummon = !shelves.isEmpty }
+    }
     /// Closed shelves' contents, newest first.
     private(set) var recent: [[ShelfItem]] = []
     private let store = JSONStore<[[ShelfItem]]>(url: AppPaths.file("shelves.json"))
@@ -21,6 +23,7 @@ final class ShelfController {
         self.settings = settings
         recent = store.load() ?? []
         watcher.onActivate = { [weak self] point in self?.dragActivated(at: point) }
+        watcher.onSummon = { [weak self] point in self?.summon(to: point) }
         watcher.onDragEnd = { [weak self] in self?.dragEnded() }
         ShelfItem.pruneDrops(olderThan: 7, keeping: Set(recent.flatMap { $0.map(\.value) }))
     }
@@ -112,10 +115,21 @@ final class ShelfController {
         guard config.enabled else { return }
         // A shelf already waiting for this drag, or one under the pointer, is enough.
         if shelves.contains(where: { $0.awaitingDrop && $0.panel.isVisible }) { return }
-        if shelves.contains(where: { $0.panel.isVisible && $0.panel.frame.contains(point) }) { return }
+        // An open shelf comes to the pointer instead of a second one opening.
+        if summon(to: point) { return }
         let shelf = newShelf(at: point)
         shelf.awaitingDrop = true
         startDropCheck()
+    }
+
+    /// Moves the newest open shelf to the pointer, on whichever screen that is, unless one
+    /// is already under it. False when no shelf is open.
+    @discardableResult
+    func summon(to point: NSPoint) -> Bool {
+        let open = shelves.filter(\.panel.isVisible)
+        guard let shelf = open.last else { return false }
+        if !open.contains(where: { $0.panel.frame.contains(point) }) { shelf.show(at: point) }
+        return true
     }
 
     /// An empty shelf opened for a drag closes once that drag ends elsewhere.

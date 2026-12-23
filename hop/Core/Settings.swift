@@ -475,7 +475,8 @@ final class AppSettings {
         shake: true,
         // "low", "medium" or "high": how small a shake counts
         shakeSensitivity: "medium",
-        // Hold this while dragging to open a shelf ("shift", "alt", "ctrl+alt", "" off)
+        // Hold this while dragging to open a shelf ("shift", "alt", "ctrl+alt", "" off).
+        // Held with a shake, without dragging, it brings an open shelf to the pointer
         modifier: "shift",
         // Global hotkeys: new empty shelf, new shelf from the clipboard, reopen the last one
         hotkey: "",
