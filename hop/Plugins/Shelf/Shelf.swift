@@ -115,8 +115,48 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
 
     // MARK: - Show / close
 
+    /// Where a slide in progress ends.
+    private var destination: NSRect?
+    /// The frame once any slide has finished.
+    var restingFrame: NSRect { destination ?? panel.frame }
+
     /// Centres the shelf on `point` (screen coordinates), kept inside that screen.
     func show(at point: NSPoint) {
+        settle()
+        panel.setFrame(frame(at: point), display: false)
+        panel.orderFrontRegardless()
+    }
+
+    /// Slides an open shelf to `point`; jumps there under Reduce Motion.
+    func move(to point: NSPoint) {
+        guard Motion.allowed else { return show(at: point) }
+        let target = frame(at: point)
+        destination = target
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.22
+            context.timingFunction = Motion.glideTiming
+            panel.animator().setFrame(target, display: true)
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                // A newer slide has its own destination.
+                if self?.destination == target { self?.destination = nil }
+            }
+        }
+    }
+
+    /// Ends a slide in progress at its destination.
+    private func settle() {
+        guard let target = destination else { return }
+        destination = nil
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().setFrame(target, display: true)
+        }
+        panel.setFrame(target, display: true)
+    }
+
+    private func frame(at point: NSPoint) -> NSRect {
         let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
         var frame = panel.frame
         frame.origin = NSPoint(x: point.x - frame.width / 2, y: point.y - frame.height / 2)
@@ -124,8 +164,7 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
             frame.origin.x = min(max(frame.minX, v.minX + 8), v.maxX - frame.width - 8)
             frame.origin.y = min(max(frame.minY, v.minY + 8), v.maxY - frame.height - 8)
         }
-        panel.setFrame(frame.integral, display: false)
-        panel.orderFrontRegardless()
+        return frame.integral
     }
 
     private var closed = false
@@ -237,8 +276,9 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
         guard let column = dropView.column else { return }
         dropView.layoutSubtreeIfNeeded()
         let height = column.fittingSize.height
+        guard abs(panel.frame.height - height) > 0.5 else { return }
+        settle()
         var frame = panel.frame
-        guard abs(frame.height - height) > 0.5 else { return }
         frame.origin.y += frame.height - height
         frame.size = NSSize(width: Self.width, height: height)
         panel.setFrame(frame, display: true, animate: panel.isVisible)

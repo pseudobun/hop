@@ -63,6 +63,16 @@ nonisolated struct ShakeDetector: Sendable {
     }
 }
 
+/// Turns "is the modifier down" into presses: true once each time it goes down.
+nonisolated struct PressDetector: Sendable {
+    private var down = false
+
+    mutating func update(_ held: Bool) -> Bool {
+        defer { down = held }
+        return held && !down
+    }
+}
+
 /// Watches system-wide drags (another app's drag session) without Accessibility:
 /// global mouse monitors see the pointer, and the drag pasteboard's change count tells
 /// a real drag of content apart from moving a window or selecting text.
@@ -76,7 +86,8 @@ final class DragWatcher {
         var ignoreApps: Set<String> = []
     }
 
-    /// A shake or the modifier during a drag: open a shelf at this screen point.
+    /// A shake or a press of the modifier during a drag, each time: open a shelf at this
+    /// screen point or bring the open one there.
     var onActivate: ((NSPoint) -> Void)?
     /// The modifier held and a shake without dragging: bring the open shelf to this screen point.
     var onSummon: ((NSPoint) -> Void)?
@@ -100,7 +111,10 @@ final class DragWatcher {
     private var monitors: [Any] = []
     private let dragPasteboard = NSPasteboard(name: .drag)
     private var startCount = 0
-    private var activated = false
+    private var press = PressDetector()
+    /// Polls the modifier during a drag: a press with the pointer still sends no drag event,
+    /// and seeing key events would need Accessibility.
+    private var pressPoll: Timer?
     private var ignored = false
     private var shake = ShakeDetector()
     private var moveMonitor: Any?
@@ -128,6 +142,7 @@ final class DragWatcher {
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
         isDragging = false
+        stopPressPoll()
         updateMoveMonitor()
     }
 
@@ -143,21 +158,22 @@ final class DragWatcher {
     }
 
     private func moved(_ event: NSEvent) {
-        guard holdsModifiers(event) else { return summonShake.reset() }
+        guard holdsModifiers(event.modifierFlags) else { return summonShake.reset() }
         let point = NSEvent.mouseLocation
         if summonShake.add(x: point.x, time: event.timestamp) { onSummon?(point) }
     }
 
     /// Exactly the configured modifiers are down.
-    private func holdsModifiers(_ event: NSEvent) -> Bool {
+    private func holdsModifiers(_ flags: NSEvent.ModifierFlags) -> Bool {
         !config.modifiers.isEmpty
-            && event.modifierFlags.intersection([.shift, .control, .option, .command]) == config.modifiers
+            && flags.intersection([.shift, .control, .option, .command]) == config.modifiers
     }
 
     private func mouseDown() {
         startCount = dragPasteboard.changeCount
         isDragging = false
-        activated = false
+        press = PressDetector()
+        stopPressPoll()
         ignored = false
         lastPoll = 0
         shake.reset()
@@ -171,18 +187,37 @@ final class DragWatcher {
             isDragging = true
             let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
             ignored = front.map(config.ignoreApps.contains) ?? false
+            if !ignored, !config.modifiers.isEmpty { startPressPoll() }
         }
-        guard !activated, !ignored else { return }
+        guard !ignored else { return }
         let point = NSEvent.mouseLocation
-        let held = holdsModifiers(event)
+        let pressed = press.update(holdsModifiers(NSEvent.modifierFlags))
         let shook = config.shake && shake.add(x: point.x, time: event.timestamp)
-        if held || shook {
-            activated = true
-            onActivate?(point)
+        if pressed || shook { onActivate?(point) }
+    }
+
+    private func startPressPoll() {
+        stopPressPoll()
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pollPress() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        pressPoll = timer
+    }
+
+    private func stopPressPoll() {
+        pressPoll?.invalidate()
+        pressPoll = nil
+    }
+
+    private func pollPress() {
+        // The mouse-up of another app's drag does not always arrive.
+        guard isDragging, NSEvent.pressedMouseButtons & 1 != 0 else { return stopPressPoll() }
+        if press.update(holdsModifiers(NSEvent.modifierFlags)) { onActivate?(NSEvent.mouseLocation) }
     }
 
     private func mouseUp() {
+        stopPressPoll()
         guard isDragging else { return }
         isDragging = false
         onDragEnd?()
