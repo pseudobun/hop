@@ -95,7 +95,7 @@ struct ShelfTests {
         pb.releaseGlobally()
     }
 
-    @MainActor @Test func summonMovesTheOpenShelfToThePointer() throws {
+    @MainActor @Test func summonMovesTheOpenShelfToThePointer() async throws {
         let screen = try #require(NSScreen.main).visibleFrame
         let controller = ShelfController(settings: AppSettings(url: URL(fileURLWithPath: "/nonexistent/config.json5")))
         let target = NSPoint(x: screen.maxX - 250, y: screen.midY)
@@ -104,12 +104,25 @@ struct ShelfTests {
         defer { controller.closeAll() }
         #expect(!shelf.panel.frame.contains(target))
         #expect(controller.summon(to: target))
-        #expect(shelf.panel.frame.contains(target))
+        #expect(shelf.restingFrame.contains(target))
         #expect(controller.shelves.count == 1)
         // Already under the pointer: stays put.
-        let frame = shelf.panel.frame
+        let frame = shelf.restingFrame
         #expect(controller.summon(to: NSPoint(x: target.x + 20, y: target.y)))
-        #expect(shelf.panel.frame == frame)
+        #expect(shelf.restingFrame == frame)
+        // Called again in the middle of the slide: goes to the newer place and ends there.
+        let back = NSPoint(x: screen.minX + 200, y: screen.midY)
+        #expect(controller.summon(to: back))
+        let end = shelf.restingFrame
+        #expect(end.contains(back))
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(shelf.panel.frame == end)
+    }
+
+    @Test func everyPressOfTheModifierCountsOnce() {
+        var press = PressDetector()
+        let fired = [true, true, false, false, true, true, false, true].map { press.update($0) }
+        #expect(fired == [true, false, false, false, true, false, false, true])
     }
 
     @Test func configDefaultsAndOverrides() throws {

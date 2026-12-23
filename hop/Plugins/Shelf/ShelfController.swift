@@ -113,8 +113,6 @@ final class ShelfController {
 
     private func dragActivated(at point: NSPoint) {
         guard config.enabled else { return }
-        // A shelf already waiting for this drag, or one under the pointer, is enough.
-        if shelves.contains(where: { $0.awaitingDrop && $0.panel.isVisible }) { return }
         // An open shelf comes to the pointer instead of a second one opening.
         if summon(to: point) { return }
         let shelf = newShelf(at: point)
@@ -122,13 +120,13 @@ final class ShelfController {
         startDropCheck()
     }
 
-    /// Moves the newest open shelf to the pointer, on whichever screen that is, unless one
+    /// Slides the newest open shelf to the pointer, on whichever screen that is, unless one
     /// is already under it. False when no shelf is open.
     @discardableResult
     func summon(to point: NSPoint) -> Bool {
         let open = shelves.filter(\.panel.isVisible)
         guard let shelf = open.last else { return false }
-        if !open.contains(where: { $0.panel.frame.contains(point) }) { shelf.show(at: point) }
+        if !open.contains(where: { $0.restingFrame.contains(point) }) { shelf.move(to: point) }
         return true
     }
 
