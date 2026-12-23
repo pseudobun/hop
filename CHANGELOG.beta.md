@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.42](https://github.com/pseudobun/hop/compare/v0.1.0-beta.41...v0.1.0-beta.42) (2026-12-23)
+
+
+### Features
+
+* **shelf:** keep the shelf next to the pointer instead of under it ([dcc00d2](https://github.com/pseudobun/hop/commit/dcc00d25a9c9e20112881344a5d21ca385c1643c))
+
 ## [0.1.0-beta.41](https://github.com/pseudobun/hop/compare/v0.1.0-beta.40...v0.1.0-beta.41) (2026-12-23)
 
 
