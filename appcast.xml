@@ -6,6 +6,18 @@
     <description>hop releases</description>
     <language>en</language>
     <item>
+      <title>hop 0.1.0-beta.42</title>
+      <pubDate>Wed, 23 Dec 2026 09:57:24 +0000</pubDate>
+      <sparkle:version>265</sparkle:version>
+      <sparkle:shortVersionString>0.1.0-beta.42</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Features</h3>
+<ul>
+<li><b>shelf:</b> keep the shelf next to the pointer instead of under it (<a href="https://github.com/pseudobun/hop/commit/dcc00d25a9c9e20112881344a5d21ca385c1643c">dcc00d2</a>)</li>
+</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.42">Release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.42/hop-0.1.0-beta.42-macos.zip" type="application/octet-stream" sparkle:edSignature="aFppof/mkcp8vAk14mbuYifdYfSt1heoV1QVXbBrAOdCDl3o5IOsrLnjQBk3SM+8yx1McZEv1YIqMjSyEEfdAQ==" length="5438737"/>
+    </item>
+    <item>
       <title>hop 0.1.0-beta.41</title>
       <pubDate>Wed, 23 Dec 2026 09:45:34 +0000</pubDate>
       <sparkle:version>262</sparkle:version>
@@ -237,18 +249,6 @@
 <li><b>notes:</b> add task ticking, bracket wrap, link paste and rename (<a href="https://github.com/pseudobun/hop/issues/70">#70</a>) (<a href="https://github.com/pseudobun/hop/commit/56d68caf8aceb56805b477bdade40489cb5f0a67">56d68ca</a>)</li>
 </ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.23">Release on GitHub</a></p>]]></description>
       <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.23/hop-0.1.0-beta.23-macos.zip" type="application/octet-stream" sparkle:edSignature="qDf4We2lQ/+YjLnLorPCts8svwcsUs85kkxX02xU4t3wExoK+drTr03AwWU2VdvToWt2rvJTLcn77g5Wg7TfCQ==" length="5256105"/>
-    </item>
-    <item>
-      <title>hop 0.1.0-beta.22</title>
-      <pubDate>Mon, 16 Nov 2026 15:57:40 +0000</pubDate>
-      <sparkle:version>170</sparkle:version>
-      <sparkle:shortVersionString>0.1.0-beta.22</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<style>body{font:13px -apple-system,sans-serif;margin:12px 14px;color:#222}h3{font-size:13px;margin:12px 0 4px}ul{padding-left:18px;margin:4px 0}li{margin:2px 0}code{font:12px ui-monospace,monospace}a{color:#0a64d0}@media(prefers-color-scheme:dark){body{color:#ddd}a{color:#6ab0ff}}</style><h3>Features</h3>
-<ul>
-<li><b>emoji:</b> add remove from recently used to the picker (<a href="https://github.com/pseudobun/hop/issues/67">#67</a>) (<a href="https://github.com/pseudobun/hop/commit/2fa6be180c0458f5377c8183f0aed1006bd91755">2fa6be1</a>)</li>
-</ul><p><a href="https://github.com/pseudobun/hop/releases/tag/v0.1.0-beta.22">Release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/pseudobun/hop/releases/download/v0.1.0-beta.22/hop-0.1.0-beta.22-macos.zip" type="application/octet-stream" sparkle:edSignature="gNmQmuxr5MQd3foRdb/MQa4F8Dt53rLd05Faz/DRYJX0k/dnqMcsGVfp2GWHoH930hqlVBdZrVdoO0oODzF+AQ==" length="5244359"/>
     </item>
   </channel>
 </rss>
