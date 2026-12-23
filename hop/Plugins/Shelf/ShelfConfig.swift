@@ -4,7 +4,7 @@ nonisolated extension HopConfig {
     nonisolated struct Shelf: PluginConfig {
         static let key = "shelf"
         var enabled = true
-        /// Shake the pointer while dragging to open a shelf under it.
+        /// Shake the pointer while dragging to open a shelf next to it.
         var shake = true
         var shakeSensitivity: ShakeDetector.Sensitivity = .medium
         /// Hold exactly these modifiers while dragging to open a shelf; "" turns it off.

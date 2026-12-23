@@ -104,17 +104,17 @@ struct ShelfTests {
         defer { controller.closeAll() }
         #expect(!shelf.panel.frame.contains(target))
         #expect(controller.summon(to: target))
-        #expect(shelf.restingFrame.contains(target))
+        #expect(shelf.restingFrame == shelf.frame(beside: target))
         #expect(controller.shelves.count == 1)
         // Already under the pointer: stays put.
         let frame = shelf.restingFrame
-        #expect(controller.summon(to: NSPoint(x: target.x + 20, y: target.y)))
+        #expect(controller.summon(to: NSPoint(x: shelf.restingFrame.midX, y: shelf.restingFrame.midY)))
         #expect(shelf.restingFrame == frame)
         // Called again in the middle of the slide: goes to the newer place and ends there.
         let back = NSPoint(x: screen.minX + 200, y: screen.midY)
         #expect(controller.summon(to: back))
         let end = shelf.restingFrame
-        #expect(end.contains(back))
+        #expect(end == shelf.frame(beside: back) && end != frame)
         try await Task.sleep(for: .milliseconds(600))
         #expect(shelf.panel.frame == end)
     }
@@ -132,11 +132,19 @@ struct ShelfTests {
         #expect(slow.position == goal)
     }
 
-    @MainActor @Test func gripKeepsTheShelfWhereItIsHeld() throws {
-        let screen = try #require(NSScreen.main).visibleFrame
-        let shelf = Shelf()
-        let held = shelf.frame(at: NSPoint(x: screen.midX, y: screen.midY), grip: NSPoint(x: 40, y: -10))
-        #expect(abs(held.midX - screen.midX - 40) <= 1 && abs(held.midY - screen.midY + 10) <= 1)
+    @Test func travelsNextToThePointerInsideTheScreen() {
+        let screen = NSRect(x: -1000, y: 100, width: 1000, height: 800), size = NSSize(width: 272, height: 160)
+        let frame = { Shelf.frame(beside: $0, size: size, in: screen) }
+        let middle = NSPoint(x: -600, y: 500)
+        #expect(frame(middle).minX == -576 && frame(middle).maxY == 524)
+        // No room on the right: the other side.
+        #expect(frame(NSPoint(x: -100, y: 500)).maxX == -124)
+        for x in stride(from: -999.0, through: -1, by: 37) {
+            for y in stride(from: 101.0, through: 899, by: 37) {
+                let point = NSPoint(x: x, y: y)
+                #expect(screen.contains(frame(point)) && !frame(point).contains(point))
+            }
+        }
     }
 
     @Test func everyPressOfTheModifierCountsOnce() {

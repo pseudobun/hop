@@ -11,7 +11,7 @@ final class ShelfPlugin: BuiltinPlugin {
         [
             SettingsSection([
                 .setting("shelf.enabled", "Shelves", .toggle),
-                .setting("shelf.shake", "Shake to open", .toggle, "Shake the pointer while dragging to open a shelf under it."),
+                .setting("shelf.shake", "Shake to open", .toggle, "Shake the pointer while dragging to open a shelf next to it."),
                 .setting("shelf.shakeSensitivity", "Shake sensitivity", .choices(ShakeDetector.Sensitivity.choices), "How small a shake counts."),
                 .setting("shelf.modifier", "Hold while dragging", .text(placeholder: "shift"), "\"shift\", \"alt\", \"ctrl+alt\"; empty turns it off.", check: SettingsChecks.modifiers),
                 .setting("shelf.keepAfterDragOut", "Keep dragged-out items", .toggle),

@@ -121,9 +121,11 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
     var restingFrame: NSRect { destination ?? panel.frame }
 
     /// Centres the shelf on `point` (screen coordinates), kept inside that screen.
-    func show(at point: NSPoint) {
+    func show(at point: NSPoint) { show(in: frame(at: point)) }
+
+    func show(in frame: NSRect) {
         settle()
-        panel.setFrame(frame(at: point), display: false)
+        panel.setFrame(frame, display: false)
         panel.orderFrontRegardless()
     }
 
@@ -168,11 +170,32 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
         panel.setFrame(target, display: true)
     }
 
-    /// The frame centred `grip` away from `point`, inside the screen `point` is on.
-    func frame(at point: NSPoint, grip: NSPoint = .zero) -> NSRect {
-        let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
+    /// The frame next to the pointer, like a context menu: on its right, or on its left where
+    /// the screen has no room.
+    func frame(beside point: NSPoint) -> NSRect {
+        Self.frame(beside: point, size: panel.frame.size, in: Self.screen(at: point)?.visibleFrame)
+    }
+
+    nonisolated static func frame(beside point: NSPoint, size: NSSize, in visible: NSRect?) -> NSRect {
+        let gap: CGFloat = 24 // clears the dragged item's image
+        var frame = NSRect(origin: NSPoint(x: point.x + gap, y: point.y + gap - size.height), size: size)
+        if let v = visible {
+            if frame.maxX > v.maxX - 8 { frame.origin.x = point.x - gap - size.width }
+            frame.origin.x = max(frame.minX, v.minX + 8)
+            frame.origin.y = min(max(frame.minY, v.minY + 8), v.maxY - size.height - 8)
+        }
+        return frame.integral
+    }
+
+    private static func screen(at point: NSPoint) -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
+    }
+
+    /// The frame centred on `point`, inside the screen `point` is on.
+    private func frame(at point: NSPoint) -> NSRect {
+        let screen = Self.screen(at: point)
         var frame = panel.frame
-        frame.origin = NSPoint(x: point.x + grip.x - frame.width / 2, y: point.y + grip.y - frame.height / 2)
+        frame.origin = NSPoint(x: point.x - frame.width / 2, y: point.y - frame.height / 2)
         if let v = screen?.visibleFrame {
             frame.origin.x = min(max(frame.minX, v.minX + 8), v.maxX - frame.width - 8)
             frame.origin.y = min(max(frame.minY, v.minY + 8), v.maxY - frame.height - 8)
