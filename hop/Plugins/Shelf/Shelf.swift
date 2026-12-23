@@ -127,10 +127,10 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
         panel.orderFrontRegardless()
     }
 
-    /// Slides an open shelf to `point`; jumps there under Reduce Motion.
-    func move(to point: NSPoint) {
-        guard Motion.allowed else { return show(at: point) }
-        let target = frame(at: point)
+    /// Slides an open shelf to `target`; jumps there under Reduce Motion.
+    func move(to target: NSRect) {
+        guard target != restingFrame else { return }
+        guard Motion.allowed else { return jump(to: target) }
         destination = target
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
@@ -145,10 +145,22 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
         }
     }
 
+    /// Stops a slide where it is now, to place the shelf by hand from there.
+    func halt() {
+        guard destination != nil else { return }
+        destination = nil
+        jump(to: panel.frame)
+    }
+
     /// Ends a slide in progress at its destination.
     private func settle() {
         guard let target = destination else { return }
         destination = nil
+        jump(to: target)
+    }
+
+    /// Replaces a running frame animation.
+    private func jump(to target: NSRect) {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0
             panel.animator().setFrame(target, display: true)
@@ -156,10 +168,11 @@ final class Shelf: NSObject, NSWindowDelegate, NSDraggingSource {
         panel.setFrame(target, display: true)
     }
 
-    private func frame(at point: NSPoint) -> NSRect {
+    /// The frame centred `grip` away from `point`, inside the screen `point` is on.
+    func frame(at point: NSPoint, grip: NSPoint = .zero) -> NSRect {
         let screen = NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
         var frame = panel.frame
-        frame.origin = NSPoint(x: point.x - frame.width / 2, y: point.y - frame.height / 2)
+        frame.origin = NSPoint(x: point.x + grip.x - frame.width / 2, y: point.y + grip.y - frame.height / 2)
         if let v = screen?.visibleFrame {
             frame.origin.x = min(max(frame.minX, v.minX + 8), v.maxX - frame.width - 8)
             frame.origin.y = min(max(frame.minY, v.minY + 8), v.maxY - frame.height - 8)

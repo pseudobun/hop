@@ -119,6 +119,26 @@ struct ShelfTests {
         #expect(shelf.panel.frame == end)
     }
 
+    @Test func trailCatchesUpAtAnyTickRate() {
+        let goal = CGPoint(x: 1000, y: -400)
+        var fast = Trail(at: .zero), slow = Trail(at: .zero)
+        for _ in 0..<12 { fast.step(toward: goal, elapsed: 0.01) }
+        for _ in 0..<4 { slow.step(toward: goal, elapsed: 0.03) }
+        #expect(abs(fast.position.x - slow.position.x) < 0.01)
+        #expect(fast.position.x > 800 && fast.position.x < 1000)
+        for _ in 0..<100 { fast.step(toward: goal, elapsed: 0.01) }
+        #expect(abs(fast.position.x - 1000) < 0.5 && abs(fast.position.y + 400) < 0.5)
+        slow.step(toward: goal, elapsed: .infinity)
+        #expect(slow.position == goal)
+    }
+
+    @MainActor @Test func gripKeepsTheShelfWhereItIsHeld() throws {
+        let screen = try #require(NSScreen.main).visibleFrame
+        let shelf = Shelf()
+        let held = shelf.frame(at: NSPoint(x: screen.midX, y: screen.midY), grip: NSPoint(x: 40, y: -10))
+        #expect(abs(held.midX - screen.midX - 40) <= 1 && abs(held.midY - screen.midY + 10) <= 1)
+    }
+
     @Test func everyPressOfTheModifierCountsOnce() {
         var press = PressDetector()
         let fired = [true, true, false, false, true, true, false, true].map { press.update($0) }
