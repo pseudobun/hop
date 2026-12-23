@@ -481,7 +481,7 @@ final class AppSettings {
       shelf: {
         // Floating shelves to park files, links, images and text while you drag
         enabled: true,
-        // Shake the pointer while dragging something to open a shelf under it
+        // Shake the pointer while dragging something to open a shelf next to it
         shake: true,
         // "low", "medium" or "high": how small a shake counts
         shakeSensitivity: "medium",

@@ -52,13 +52,17 @@ final class ShelfController {
     // MARK: - Opening
 
     @discardableResult
-    func newShelf(_ items: [ShelfItem] = [], at point: NSPoint? = nil) -> Shelf {
+    func newShelf(_ items: [ShelfItem] = [], at point: NSPoint? = nil, beside pointer: NSPoint? = nil) -> Shelf {
         let shelf = Shelf()
         shelf.keepAfterDragOut = { [weak self] in self?.config.keepAfterDragOut ?? false }
         shelf.onClose = { [weak self] in self?.closed($0) }
         shelf.add(items)
         shelves.append(shelf)
-        shelf.show(at: point ?? staggered(NSEvent.mouseLocation))
+        if let pointer {
+            shelf.show(in: shelf.frame(beside: pointer))
+        } else {
+            shelf.show(at: point ?? staggered(NSEvent.mouseLocation))
+        }
         onChange?()
         return shelf
     }
@@ -120,21 +124,17 @@ final class ShelfController {
         guard config.enabled, follow == nil else { return }
         // An open shelf comes to the pointer instead of a second one opening.
         if !summon(to: point) {
-            let shelf = newShelf(at: point)
+            let shelf = newShelf(beside: point)
             shelf.awaitingDrop = true
             startDropCheck()
         }
         followPointer(dragging: true)
     }
 
-    /// While the modifier stays down, the newest open shelf trails the pointer; letting go
-    /// (or dropping) leaves it there. A shelf already under the pointer keeps its grip.
+    /// While the modifier stays down, the newest open shelf travels next to the pointer;
+    /// letting go leaves it there to drop onto.
     private func followPointer(dragging: Bool) {
         guard watcher.modifierHeld, let shelf = shelves.last(where: \.panel.isVisible) else { return }
-        let start = NSEvent.mouseLocation
-        let resting = shelf.restingFrame
-        let grip = resting.contains(start)
-            ? NSPoint(x: resting.midX - start.x, y: resting.midY - start.y) : .zero
         shelf.halt()
         var trail = Trail(at: shelf.panel.frame.origin)
         var last = ProcessInfo.processInfo.systemUptime
@@ -142,8 +142,7 @@ final class ShelfController {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 guard let shelf, shelf.panel.isVisible else { return self.stopFollowing() }
-                let mouse = NSEvent.mouseLocation
-                let goal = shelf.frame(at: mouse, grip: grip)
+                let goal = shelf.frame(beside: NSEvent.mouseLocation)
                 guard self.watcher.modifierHeld, !dragging || NSEvent.pressedMouseButtons & 1 != 0 else {
                     self.stopFollowing()
                     // A short tap still brings the shelf all the way.
@@ -166,13 +165,13 @@ final class ShelfController {
         follow = nil
     }
 
-    /// Slides the newest open shelf to the pointer, on whichever screen that is, unless one
+    /// Slides the newest open shelf next to the pointer, on whichever screen that is, unless one
     /// is already under it. False when no shelf is open.
     @discardableResult
     func summon(to point: NSPoint) -> Bool {
         let open = shelves.filter(\.panel.isVisible)
         guard let shelf = open.last else { return false }
-        if !open.contains(where: { $0.restingFrame.contains(point) }) { shelf.move(to: shelf.frame(at: point)) }
+        if !open.contains(where: { $0.restingFrame.contains(point) }) { shelf.move(to: shelf.frame(beside: point)) }
         return true
     }
 
