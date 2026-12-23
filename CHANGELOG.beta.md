@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.39](https://github.com/pseudobun/hop/compare/v0.1.0-beta.38...v0.1.0-beta.39) (2026-12-23)
+
+
+### Features
+
+* **shelf:** bring an open shelf to the pointer with ⇧ and a shake ([b5ce418](https://github.com/pseudobun/hop/commit/b5ce4183ff966d0be850112a2f23cc0e73452cde))
+
 ## [0.1.0-beta.38](https://github.com/pseudobun/hop/compare/v0.1.0-beta.37...v0.1.0-beta.38) (2026-12-20)
 
 
