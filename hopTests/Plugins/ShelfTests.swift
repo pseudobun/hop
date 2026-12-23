@@ -95,6 +95,23 @@ struct ShelfTests {
         pb.releaseGlobally()
     }
 
+    @MainActor @Test func summonMovesTheOpenShelfToThePointer() throws {
+        let screen = try #require(NSScreen.main).visibleFrame
+        let controller = ShelfController(settings: AppSettings(url: URL(fileURLWithPath: "/nonexistent/config.json5")))
+        let target = NSPoint(x: screen.maxX - 250, y: screen.midY)
+        #expect(!controller.summon(to: target))
+        let shelf = controller.newShelf(at: NSPoint(x: screen.minX + 200, y: screen.midY))
+        defer { controller.closeAll() }
+        #expect(!shelf.panel.frame.contains(target))
+        #expect(controller.summon(to: target))
+        #expect(shelf.panel.frame.contains(target))
+        #expect(controller.shelves.count == 1)
+        // Already under the pointer: stays put.
+        let frame = shelf.panel.frame
+        #expect(controller.summon(to: NSPoint(x: target.x + 20, y: target.y)))
+        #expect(shelf.panel.frame == frame)
+    }
+
     @Test func configDefaultsAndOverrides() throws {
         let decoder = JSONDecoder()
         decoder.allowsJSON5 = true
