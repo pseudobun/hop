@@ -16,6 +16,7 @@ final class ShelfController {
     private(set) var recent: [[ShelfItem]] = []
     private let store = JSONStore<[[ShelfItem]]>(url: AppPaths.file("shelves.json"))
     private var dropCheck: Timer?
+    private var follow: Timer?
     /// A shelf opened or closed (root commands depend on it).
     var onChange: (() -> Void)?
 
@@ -23,7 +24,11 @@ final class ShelfController {
         self.settings = settings
         recent = store.load() ?? []
         watcher.onActivate = { [weak self] point in self?.dragActivated(at: point) }
-        watcher.onSummon = { [weak self] point in self?.summon(to: point) }
+        watcher.onSummon = { [weak self] point in
+            guard let self, self.follow == nil else { return }
+            self.summon(to: point)
+            self.followPointer(dragging: false)
+        }
         watcher.onDragEnd = { [weak self] in self?.dragEnded() }
         ShelfItem.pruneDrops(olderThan: 7, keeping: Set(recent.flatMap { $0.map(\.value) }))
     }
@@ -112,12 +117,53 @@ final class ShelfController {
     // MARK: - Drags
 
     private func dragActivated(at point: NSPoint) {
-        guard config.enabled else { return }
+        guard config.enabled, follow == nil else { return }
         // An open shelf comes to the pointer instead of a second one opening.
-        if summon(to: point) { return }
-        let shelf = newShelf(at: point)
-        shelf.awaitingDrop = true
-        startDropCheck()
+        if !summon(to: point) {
+            let shelf = newShelf(at: point)
+            shelf.awaitingDrop = true
+            startDropCheck()
+        }
+        followPointer(dragging: true)
+    }
+
+    /// While the modifier stays down, the newest open shelf trails the pointer; letting go
+    /// (or dropping) leaves it there. A shelf already under the pointer keeps its grip.
+    private func followPointer(dragging: Bool) {
+        guard watcher.modifierHeld, let shelf = shelves.last(where: \.panel.isVisible) else { return }
+        let start = NSEvent.mouseLocation
+        let resting = shelf.restingFrame
+        let grip = resting.contains(start)
+            ? NSPoint(x: resting.midX - start.x, y: resting.midY - start.y) : .zero
+        shelf.halt()
+        var trail = Trail(at: shelf.panel.frame.origin)
+        var last = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 1 / 120, repeats: true) { [weak self, weak shelf] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                guard let shelf, shelf.panel.isVisible else { return self.stopFollowing() }
+                let mouse = NSEvent.mouseLocation
+                let goal = shelf.frame(at: mouse, grip: grip)
+                guard self.watcher.modifierHeld, !dragging || NSEvent.pressedMouseButtons & 1 != 0 else {
+                    self.stopFollowing()
+                    // A short tap still brings the shelf all the way.
+                    shelf.move(to: goal)
+                    return
+                }
+                let now = ProcessInfo.processInfo.systemUptime
+                trail.step(toward: goal.origin, elapsed: Motion.allowed ? now - last : .infinity)
+                last = now
+                let origin = NSPoint(x: trail.position.x.rounded(), y: trail.position.y.rounded())
+                if origin != shelf.panel.frame.origin { shelf.panel.setFrameOrigin(origin) }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        follow = timer
+    }
+
+    private func stopFollowing() {
+        follow?.invalidate()
+        follow = nil
     }
 
     /// Slides the newest open shelf to the pointer, on whichever screen that is, unless one
@@ -126,7 +172,7 @@ final class ShelfController {
     func summon(to point: NSPoint) -> Bool {
         let open = shelves.filter(\.panel.isVisible)
         guard let shelf = open.last else { return false }
-        if !open.contains(where: { $0.restingFrame.contains(point) }) { shelf.move(to: point) }
+        if !open.contains(where: { $0.restingFrame.contains(point) }) { shelf.move(to: shelf.frame(at: point)) }
         return true
     }
 

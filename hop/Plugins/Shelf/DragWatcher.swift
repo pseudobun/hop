@@ -73,6 +73,22 @@ nonisolated struct PressDetector: Sendable {
     }
 }
 
+/// Eases a point after a moving goal: covers the same share of the way per unit of time,
+/// whatever the tick rate.
+nonisolated struct Trail: Sendable {
+    /// Seconds in which about two thirds of the distance is covered.
+    static let lag: TimeInterval = 0.06
+    private(set) var position: CGPoint
+
+    init(at position: CGPoint) { self.position = position }
+
+    mutating func step(toward goal: CGPoint, elapsed: TimeInterval) {
+        let share = 1 - exp(-max(0, elapsed) / Self.lag)
+        position.x += (goal.x - position.x) * share
+        position.y += (goal.y - position.y) * share
+    }
+}
+
 /// Watches system-wide drags (another app's drag session) without Accessibility:
 /// global mouse monitors see the pointer, and the drag pasteboard's change count tells
 /// a real drag of content apart from moving a window or selecting text.
@@ -163,6 +179,8 @@ final class DragWatcher {
         if summonShake.add(x: point.x, time: event.timestamp) { onSummon?(point) }
     }
 
+    var modifierHeld: Bool { holdsModifiers(NSEvent.modifierFlags) }
+
     /// Exactly the configured modifiers are down.
     private func holdsModifiers(_ flags: NSEvent.ModifierFlags) -> Bool {
         !config.modifiers.isEmpty
@@ -191,7 +209,7 @@ final class DragWatcher {
         }
         guard !ignored else { return }
         let point = NSEvent.mouseLocation
-        let pressed = press.update(holdsModifiers(NSEvent.modifierFlags))
+        let pressed = press.update(modifierHeld)
         let shook = config.shake && shake.add(x: point.x, time: event.timestamp)
         if pressed || shook { onActivate?(point) }
     }
@@ -213,7 +231,7 @@ final class DragWatcher {
     private func pollPress() {
         // The mouse-up of another app's drag does not always arrive.
         guard isDragging, NSEvent.pressedMouseButtons & 1 != 0 else { return stopPressPoll() }
-        if press.update(holdsModifiers(NSEvent.modifierFlags)) { onActivate?(NSEvent.mouseLocation) }
+        if press.update(modifierHeld) { onActivate?(NSEvent.mouseLocation) }
     }
 
     private func mouseUp() {
