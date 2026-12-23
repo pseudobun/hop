@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.40](https://github.com/pseudobun/hop/compare/v0.1.0-beta.39...v0.1.0-beta.40) (2026-12-23)
+
+
+### Features
+
+* **shelf:** slide the open shelf to the pointer on every press of the modifier ([64a1525](https://github.com/pseudobun/hop/commit/64a15250d54eaae8c38687b9b9500bcec3167ffb))
+
 ## [0.1.0-beta.39](https://github.com/pseudobun/hop/compare/v0.1.0-beta.38...v0.1.0-beta.39) (2026-12-23)
 
 
